@@ -1,0 +1,18 @@
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  font-family:'Nunito',system-ui,sans-serif;
+  background:var(--outer);color:var(--ink);
+  -webkit-tap-highlight-color:transparent;
+  transition:background .25s;
+}
+#app{min-height:100%;display:flex;justify-content:center}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #2F80ED;outline-offset:2px}
+.display{font-family:'Baloo 2',sans-serif}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes glow{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.glow{animation:glow 2.4s ease-in-out infinite}
+.bob{animation:bob 1.8s ease-in-out infinite}
