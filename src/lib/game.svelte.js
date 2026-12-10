@@ -28,6 +28,8 @@ function fresh() {
     doneStops: [],        // tamamlanan durak id'leri
     cards: {},            // kelime → { box, due, seen, wrong }
     storiesRead: {},      // durak id → true (soru doğru cevaplandı)
+    custom: [],           // hikâyeden desteye eklenen kendi kelimelerin
+    ttsRate: 1,           // hikâye okuma hızı
   }
 }
 
@@ -64,7 +66,7 @@ export function stopState(i) {
 // ---- tekrar (aralıklı tekrar) ----
 export function dueWords() {
   const now = Date.now()
-  const all = region.stops.flatMap(s => s.words)
+  const all = [...region.stops.flatMap(s => s.words), ...game.custom]
   return all.filter(w => {
     const c = game.cards[w.w]
     return c && c.box > 0 && c.due <= now
@@ -136,4 +138,17 @@ export function importJson(text) {
   if (!data || typeof data.cards !== 'object') throw new Error('Bu dosya İngilizce Koçu yedeği değil.')
   Object.assign(game, fresh(), data)
   save()
+}
+
+// ---- kendi kelimelerin (hikâyeden eklenenler) ----
+export function inDeck(w) {
+  return region.stops.some(s => s.words.some(x => x.w === w)) || game.custom.some(x => x.w === w)
+}
+export function addCustom(word) {
+  if (inDeck(word.w)) return false
+  game.custom.push(word)
+  // hemen "Tekrar zamanı"na düşsün
+  game.cards[word.w] = { box: 1, due: Date.now(), seen: 0, wrong: 0 }
+  save()
+  return true
 }

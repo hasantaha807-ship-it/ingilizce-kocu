@@ -7,7 +7,7 @@
   let filter = $state('all')
   let sheetWord = $state(null)
 
-  const all = region.stops.flatMap(s => s.words)
+  let all = $derived([...region.stops.flatMap(s => s.words), ...game.custom])
 
   function tier(w) {
     const b = mastery(w.w)
