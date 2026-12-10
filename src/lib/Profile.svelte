@@ -1,13 +1,14 @@
 <script>
-  import { region } from './data/kampus.js'
-  import { game, save, setDark, exportJson, importJson, resetAll } from './game.svelte.js'
+  import { allWords, allStops } from './data/regions.js'
+  import { game, save, setDark, exportJson, importJson, resetAll, activeRegionIndex } from './game.svelte.js'
+  import { regions } from './data/regions.js'
   import Fox from './Fox.svelte'
 
   let { t } = $props()
   let msg = $state('')
   let fileEl
 
-  const all = region.stops.flatMap(s => s.words)
+  const all = allWords
   let learned = $derived(all.filter(w => game.cards[w.w]).length)
   let goldWords = $derived(all.filter(w => (game.cards[w.w]?.box ?? 0) >= 5).length)
   let stories = $derived(Object.keys(game.storiesRead).length)
@@ -53,7 +54,7 @@
     <div class="avatar"><Fox size={70} /></div>
     <div class="who">
       <div class="lvl">SEVİYE {level}</div>
-      <div class="display name">Kampüs gezgini</div>
+      <div class="display name">{regions[activeRegionIndex()].name} gezgini</div>
       <div class="xpbar"><div style:width="{levelPct}%"></div></div>
       <div class="xptxt">{game.xp % 200}/200 XP · toplam {game.xp} XP</div>
     </div>
@@ -64,7 +65,7 @@
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{game.gold}</b><span style:color={t.muted}>altın</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{learned}</b><span style:color={t.muted}>kelime</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{goldWords}</b><span style:color={t.muted}>altın kelime</span></div>
-    <div class="st" style:background={t.surface} style:border-color={t.border}><b>{game.doneStops.length}/{region.stops.length}</b><span style:color={t.muted}>durak</span></div>
+    <div class="st" style:background={t.surface} style:border-color={t.border}><b>{game.doneStops.length}/{allStops.length}</b><span style:color={t.muted}>durak</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{stories}</b><span style:color={t.muted}>hikâye</span></div>
   </div>
 

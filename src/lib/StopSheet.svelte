@@ -1,5 +1,5 @@
 <script>
-  import { stories } from './data/kampus-stories.js'
+  import { allStories as stories } from './data/regions.js'
   import { game } from './game.svelte.js'
   let { t, stop, onPick, onClose } = $props()
 </script>

@@ -1,5 +1,5 @@
 <script>
-  import { region } from './data/kampus.js'
+  import { allWords } from './data/regions.js'
   import { game, mastery } from './game.svelte.js'
   import WordSheet from './WordSheet.svelte'
 
@@ -7,7 +7,7 @@
   let filter = $state('all')
   let sheetWord = $state(null)
 
-  let all = $derived([...region.stops.flatMap(s => s.words), ...game.custom])
+  let all = $derived([...allWords, ...game.custom])
 
   function tier(w) {
     const b = mastery(w.w)
@@ -21,8 +21,12 @@
     return c && (c.due <= Date.now() || c.box <= 1 || c.wrong > 0 && c.box <= 2)
   }
 
+  // kazanılan çıkartmalar önce, kilitliler sonda
   let shown = $derived(all.filter(w =>
-    filter === 'all' ? true : filter === 'review' ? needsReview(w) : tier(w) === 'gold'))
+    filter === 'all' ? true : filter === 'review' ? needsReview(w) : tier(w) === 'gold')
+    .map((w, i) => ({ w, i, seen: game.cards[w.w] ? 0 : 1 }))
+    .sort((a, b) => a.seen - b.seen || a.i - b.i)
+    .map(x => x.w))
   let counts = $derived({
     seen: all.filter(w => game.cards[w.w]).length,
     gold: all.filter(w => tier(w) === 'gold').length,

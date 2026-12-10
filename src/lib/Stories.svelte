@@ -1,7 +1,6 @@
 <script>
-  import { region } from './data/kampus.js'
-  import { stories } from './data/kampus-stories.js'
-  import { sozluk, isimler } from './data/sozluk.js'
+  import { regions, allStories as stories, regionOfStop } from './data/regions.js'
+  import { gloss, isimler } from './data/sozluk.js'
   import { game, save, finishStory } from './game.svelte.js'
   import { speak, stopSpeaking } from './speak.js'
   import WordSheet from './WordSheet.svelte'
@@ -18,16 +17,16 @@
   // ---- metni cümlelere ve dokunulabilir kelimelere ayır ----
   const RX_TARGET = /\[([^\]|]+)(?:\|([^\]]+))?\]/g
   const RX_SENT = /[^.!?]+[.!?]+["”]?\s*|[^.!?]+$/g
-  const RX_WORD = /[A-Za-z]+(?:'[a-z]+)?(?:-[A-Za-z]+)*/g
+  const RX_WORD = /\p{L}+(?:'\p{L}+)?(?:-\p{L}+)*/gu
   const plain = s => s.replace(RX_TARGET, '$1')
 
-  function words(text, sentence, out) {
+  function words(text, sentence, out, regionId) {
     let last = 0
     for (const m of text.matchAll(RX_WORD)) {
       if (m.index > last) out.push({ text: text.slice(last, m.index) })
       const low = m[0].toLowerCase()
       const isName = isimler.has(low) && (low !== 'can' || /^C/.test(m[0]))
-      const d = isName ? null : sozluk[low]
+      const d = isName ? null : gloss(low, regionId)
       if (d) {
         const [tr, lemma] = Array.isArray(d) ? d : [d, null]
         out.push({ text: m[0], dict: { w: m[0].toLowerCase(), tr, lemma, ex: sentence.trim(),
@@ -38,7 +37,7 @@
     if (last < text.length) out.push({ text: text.slice(last) })
   }
 
-  function build(story, stopWords) {
+  function build(story, stopWords, regionId) {
     const sents = []   // { text (düz), segs, para }
     story.text.forEach((par, pi) => {
       for (const raw of par.match(RX_SENT) ?? []) {
@@ -46,21 +45,22 @@
         const segs = []
         let last = 0
         for (const m of raw.matchAll(RX_TARGET)) {
-          if (m.index > last) words(raw.slice(last, m.index), sentence, segs)
+          if (m.index > last) words(raw.slice(last, m.index), sentence, segs, regionId)
           const key = (m[2] || m[1]).toLowerCase()
           segs.push({ text: m[1], target: stopWords.find(w => w.w === key) })
           last = m.index + m[0].length
         }
-        if (last < raw.length) words(raw.slice(last), sentence, segs)
+        if (last < raw.length) words(raw.slice(last), sentence, segs, regionId)
         sents.push({ text: sentence, segs, para: pi })
       }
     })
     return sents
   }
 
-  let stop = $derived(region.stops.find(s => s.id === openId))
+  let reg = $derived(openId ? regionOfStop(openId) : null)
+  let stop = $derived(reg ? reg.stops.find(s => s.id === openId) : null)
   let story = $derived(openId ? stories[openId] : null)
-  let sents = $derived(story ? build(story, stop.words) : [])
+  let sents = $derived(story ? build(story, stop.words, reg.id) : [])
   let paras = $derived(story ? story.text.map((_, pi) => sents.map((s, i) => ({ ...s, i })).filter(s => s.para === pi)) : [])
 
   // ---- oynatıcı: cümle cümle okur, kaldığı yerden devam eder ----
@@ -81,6 +81,14 @@
       else { playing = false; idx = 0; started = false }
     })
   }
+  // okunan cümle ekranda kalsın
+  $effect(() => {
+    if (!playing) return
+    idx
+    requestAnimationFrame(() => {
+      document.querySelector('.sent.now')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    })
+  })
   function pause() { token++; playing = false; stopSpeaking() }
   function toggle() { playing ? pause() : playFrom(idx) }
   function seek(i) {
@@ -121,22 +129,24 @@
 
 {#if !openId}
   <div class="list" style:color={t.ink}>
-    <div class="kicker" style:color={t.accentText}>BÖLGE 1 · KAMPÜS</div>
     <h1 class="display">Hikâyeler</h1>
     <p class="lead" style:color={t.muted}>Bir durağı bitirince o durağın hikâyesi açılır. Her kelimeye dokunabilirsin; turuncular durağın kelimeleri.</p>
-    {#each region.stops as s, i}
+    {#each [...regions].reverse() as r}
+    <div class="kicker group" style:color={t.accentText}>BÖLGE {r.num} · {r.name.toLocaleUpperCase('tr')} · {r.level}</div>
+    {#each r.stops as s, i}
       {@const open_ = game.doneStops.includes(s.id)}
       {@const read = game.storiesRead[s.id]}
       <button class="item" style:background={t.surface} style:border-color={t.border} disabled={!open_} onclick={() => open(s.id)}>
         <div class="num display" style:background={read ? '#27AE60' : open_ ? '#FF7A45' : t.tile} style:color={open_ ? '#14182B' : t.muted}>{i + 1}</div>
         <div class="meta">
           <div class="title">{open_ ? stories[s.id].title : 'Kilitli hikâye'}</div>
-          <div class="sub" style:color={t.muted}>{s.name} · A2 · {read ? 'okundu ✓' : open_ ? 'yeni' : 'durağı bitir'}</div>
+          <div class="sub" style:color={t.muted}>{s.name} · {r.level} · {read ? 'okundu ✓' : open_ ? 'yeni' : 'durağı bitir'}</div>
         </div>
         {#if !open_}
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={t.lockIcon} stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
         {/if}
       </button>
+    {/each}
     {/each}
   </div>
 {:else}
@@ -145,12 +155,12 @@
       <button class="back" onclick={close} aria-label="Hikâyelere dön" style:color={t.ink}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
-      <span class="crumb" style:color={t.accentText}>Kampüs · {stop.name}</span>
+      <span class="crumb" style:color={t.accentText}>{reg.name} · {stop.name}</span>
     </header>
 
     <div class="scroll">
       <h1 class="display">{story.title}</h1>
-      <div class="info" style:color={t.muted}>A2 · {sents.length} cümle · {stop.words.length} durak kelimesi</div>
+      <div class="info" style:color={t.muted}>{reg.level} · {sents.length} cümle · {stop.words.length} durak kelimesi</div>
 
       {#each paras as p}
         <p class="par">
@@ -226,7 +236,8 @@
   .list{flex:1;min-height:0;overflow-y:auto;padding:max(18px, env(safe-area-inset-top)) 18px 18px}
   .kicker{font-size:12px;font-weight:800;letter-spacing:.08em}
   h1{font-size:32px;font-weight:800;margin:2px 0 6px;line-height:1.1}
-  .lead{font-size:14px;margin:0 0 14px}
+  .lead{font-size:14px;margin:0 0 4px}
+  .group{margin:16px 0 8px}
   .item{width:100%;display:flex;align-items:center;gap:12px;border:2px solid;border-radius:18px;padding:12px 14px;margin-bottom:10px;text-align:left}
   .item:disabled{cursor:default;opacity:.7}
   .num{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex-shrink:0}

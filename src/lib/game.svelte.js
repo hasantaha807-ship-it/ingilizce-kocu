@@ -1,5 +1,5 @@
 // Uygulamanın tüm ilerlemesi burada. Tarayıcıda (localStorage) saklanır.
-import { region } from './data/kampus.js'
+import { regions, allWords, regionOfStop } from './data/regions.js'
 
 const KEY = 'ikSave1'
 // Leitner kutuları → kaç gün sonra tekrar sorulacak
@@ -52,21 +52,39 @@ export function setDark(v) {
   save()
 }
 
-// ---- durak durumu ----
-export function currentIndex() {
-  const i = region.stops.findIndex(s => !game.doneStops.includes(s.id))
-  return i === -1 ? region.stops.length : i
+// ---- bölge ve durak durumu ----
+export function regionDone(r) {
+  return r.stops.every(s => game.doneStops.includes(s.id))
 }
-export function stopState(i) {
-  const s = region.stops[i]
+export function regionUnlocked(ri) {
+  return ri === 0 || regionDone(regions[ri - 1])
+}
+// Açık bölgelerden ilk bitmemiş olan (hepsi bittiyse sonuncu açık bölge)
+export function activeRegionIndex() {
+  let last = 0
+  for (let i = 0; i < regions.length; i++) {
+    if (!regionUnlocked(i)) break
+    last = i
+    if (!regionDone(regions[i])) return i
+  }
+  return last
+}
+export function currentIndex(r = regions[0]) {
+  const i = r.stops.findIndex(s => !game.doneStops.includes(s.id))
+  return i === -1 ? r.stops.length : i
+}
+export function stopState(r, i) {
+  const s = r.stops[i]
   if (game.doneStops.includes(s.id)) return 'done'
-  return i === currentIndex() ? 'current' : 'locked'
+  const ri = regions.indexOf(r)
+  if (!regionUnlocked(ri)) return 'locked'
+  return i === currentIndex(r) ? 'current' : 'locked'
 }
 
 // ---- tekrar (aralıklı tekrar) ----
 export function dueWords() {
   const now = Date.now()
-  const all = [...region.stops.flatMap(s => s.words), ...game.custom]
+  const all = [...allWords, ...game.custom]
   return all.filter(w => {
     const c = game.cards[w.w]
     return c && c.box > 0 && c.due <= now
@@ -104,8 +122,13 @@ export function finishSession({ stopId, seconds, correct, total }) {
   if (stopId && !game.doneStops.includes(stopId)) {
     game.doneStops.push(stopId)
     gold += 20
-    const next = region.stops[currentIndex()]
-    unlocked = next ? next.name : null
+    const r = regionOfStop(stopId)
+    const next = r.stops[currentIndex(r)]
+    if (next) unlocked = next.name
+    else {
+      const nr = regions[regions.indexOf(r) + 1]
+      unlocked = nr ? `Yeni bölge: ${nr.name}` : null
+    }
   }
   game.xp += xp
   game.gold += gold
@@ -142,7 +165,7 @@ export function importJson(text) {
 
 // ---- kendi kelimelerin (hikâyeden eklenenler) ----
 export function inDeck(w) {
-  return region.stops.some(s => s.words.some(x => x.w === w)) || game.custom.some(x => x.w === w)
+  return allWords.some(x => x.w === w) || game.custom.some(x => x.w === w)
 }
 export function addCustom(word) {
   if (inDeck(word.w)) return false

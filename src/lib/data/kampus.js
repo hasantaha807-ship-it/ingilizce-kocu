@@ -2,7 +2,22 @@
 // w: kelime, tr: anlam, pos: tür, ex: örnek cümle, exTr: çevirisi
 export const region = {
   id: 'kampus',
+  num: 1,
   name: 'Kampüs',
+  subtitle: 'SUBÜ benzeri bir kampüs',
+  level: 'A2',
+  ground: 'grass',
+  path: [
+    'M175 1040 L175 990',
+    'C 175 950, 260 930, 260 880',
+    'C 260 830, 150 840, 150 790',
+    'C 150 740, 254 740, 254 690',
+    'C 254 640, 148 630, 148 580',
+    'C 148 530, 240 520, 240 470',
+    'C 240 410, 138 400, 138 340',
+    'C 138 280, 250 260, 250 200',
+    'C 250 140, 210 60, 210 0',
+  ],
   next: 'Şehir merkezi',
   stops: [
     {

@@ -1,6 +1,6 @@
 <script>
-  import { region } from './lib/data/kampus.js'
-  import { game, setDark, dueWords, finishSession } from './lib/game.svelte.js'
+  import { regions } from './lib/data/regions.js'
+  import { game, setDark, dueWords, finishSession, activeRegionIndex } from './lib/game.svelte.js'
   import { light, night } from './lib/theme.js'
   import CampusMap from './lib/Map.svelte'
   import Flashcards from './lib/Flashcards.svelte'
@@ -18,6 +18,7 @@
   let result = $state(null)
   let sheetStop = $state(null)
   let storyId = $state(null)
+  let ri = $state(activeRegionIndex())   // haritada gösterilen bölge
 
   let t = $derived(game.dark ? night : light)
 
@@ -32,7 +33,7 @@
     screen = 'play'
   }
   function tapStop(i) {
-    const s = region.stops[i]
+    const s = regions[ri].stops[i]
     if (game.doneStops.includes(s.id)) sheetStop = s
     else play('cards', s)   // yeni durak: önce kelimeleri kartlarla öğren
   }
@@ -65,7 +66,7 @@
 {#if screen === 'tabs'}
   <div class="shell" style:background={t.bg}>
     {#if tab === 'map'}
-      <CampusMap {t} onStart={tapStop} onReview={startReview} onToggleTheme={() => setDark(!game.dark)} />
+      <CampusMap {t} {ri} onRegion={(n) => (ri = n)} onStart={tapStop} onReview={startReview} onToggleTheme={() => setDark(!game.dark)} />
     {:else if tab === 'stories'}
       {#key storyId}
         <Stories {t} initial={storyId} />
@@ -87,7 +88,7 @@
     {/if}
   {/key}
 {:else}
-  <Result {result} onBack={() => { screen = 'tabs'; tab = 'map' }} />
+  <Result {result} onBack={() => { screen = 'tabs'; tab = 'map'; ri = activeRegionIndex() }} />
 {/if}
 
 <style>
