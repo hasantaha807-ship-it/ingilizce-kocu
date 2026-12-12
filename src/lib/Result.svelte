@@ -28,14 +28,21 @@
   <div class="rewards">
     <div class="rw"><b>+{result.xp}</b><span>XP</span></div>
     <div class="rw"><b>+{result.gold}</b><span>altın</span></div>
-    <div class="rw"><b>{result.correct}/{result.total}</b><span>ilk denemede</span></div>
+    {#if result.stat}
+      <div class="rw"><b>{result.stat.value}</b><span>{result.stat.label}</span></div>
+    {:else}
+      <div class="rw"><b>{result.correct}/{result.total}</b><span>ilk denemede</span></div>
+    {/if}
   </div>
 
+  {#if result.goalDone}
+    <div class="goal">🎯 Bugünkü hedef tamam! Günlük sandığın haritada seni bekliyor.</div>
+  {/if}
   {#if result.unlocked}
     <div class="unlock">Yeni durak açıldı: <b>{result.unlocked}</b></div>
   {/if}
 
-  <div class="foxline"><Fox size={52} /><span>Bu kelimeleri birkaç gün sonra tekrar soracağım.</span></div>
+  <div class="foxline"><Fox size={52} /><span>{result.note ?? 'Bu kelimeleri birkaç gün sonra tekrar soracağım.'}</span></div>
 
   <button class="btn" onclick={onBack}>Haritaya dön</button>
 </div>
@@ -52,6 +59,7 @@
   .rw{flex:1;background:#1B2038;border:2px solid #2E3456;border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;animation:pop .45s ease-out both}
   .rw b{font-size:24px;font-family:'Baloo 2',sans-serif;color:#F2C94C}
   .rw span{font-size:12px;color:#A9ADC2;font-weight:700}
+  .goal{margin-top:16px;background:#3A3218;color:#F2C94C;border-radius:14px;padding:10px 14px;font-weight:700;animation:pop .4s ease-out}
   .unlock{margin-top:16px;background:#173A28;color:#4ADE80;border-radius:14px;padding:10px 14px;font-weight:700}
   .foxline{display:flex;align-items:center;gap:10px;margin-top:auto;text-align:left;color:#A9ADC2;font-size:14px}
   .btn{margin-top:16px;width:100%;height:56px;border:none;border-radius:16px;background:#FF7A45;color:#14182B;font-weight:800;font-size:17px;box-shadow:0 5px 0 #D9541A}

@@ -6,6 +6,9 @@ const app = mount(App, {
   target: document.getElementById('app'),
 })
 
+// İlerleme tarayıcı tarafından silinmesin diye kalıcı depolama iste
+navigator.storage?.persist?.().catch(() => {})
+
 export default app
 
 // Yayınlanmış sürümde internetsiz çalışma için service worker

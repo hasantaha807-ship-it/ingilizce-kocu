@@ -16,6 +16,10 @@
       <span class="ic" style:background="#FF7A45">__</span>
       <span class="tx"><b>Boşluk Avı</b><small style:color={t.muted}>Cümledeki eksik kelimeyi yaz</small></span>
     </button>
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('match')}>
+      <span class="ic" style:background="#F2C94C">⚡</span>
+      <span class="tx"><b>Eşleştirme Yarışı</b><small style:color={t.muted}>60 saniyede kaç çift bulabilirsin?</small></span>
+    </button>
     <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('cards')}>
       <span class="ic" style:background="#2F80ED">⇄</span>
       <span class="tx"><b>Hafıza Kartları</b><small style:color={t.muted}>Kelimeleri hızlıca tekrar et</small></span>

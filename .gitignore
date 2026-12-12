@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Gizli anahtarlar: asla GitHub'a gitmesin
+*-gizli*
+*.secret

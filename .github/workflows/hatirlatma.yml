@@ -1,0 +1,35 @@
+# Her akşam telefona İngilizce Koçu hatırlatması gönderir (ücretsiz, GitHub Actions)
+# Saat: 17:23 UTC = 20:23 Türkiye. Değiştirmek için cron satırını düzenle.
+name: Günlük hatırlatma
+
+on:
+  schedule:
+    - cron: '23 17 * * *'
+  workflow_dispatch:
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bildirim gönder
+        env:
+          VAPID_PUBLIC_KEY: BBsH3tXzRiyd0pxIrR_RBOwliGh7G_dskc-WDXFW0Ea51k51KpBDR9LOBMF0S3oo7g75NOoaelB9rhWvDnIjpGk
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUB: ${{ secrets.PUSH_SUB }}
+        run: |
+          if [ -z "$VAPID_PRIVATE_KEY" ] || [ -z "$PUSH_SUB" ]; then
+            echo "Gizli değişkenler (VAPID_PRIVATE_KEY, PUSH_SUB) henüz eklenmemiş, atlanıyor."
+            exit 0
+          fi
+          mkdir -p /tmp/p && cd /tmp/p && npm init -y >/dev/null && npm install web-push@3 --silent
+          node -e '
+            const wp = require("web-push")
+            wp.setVapidDetails("mailto:hasantaha807-ship-it@users.noreply.github.com", process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY)
+            const sub = JSON.parse(process.env.PUSH_SUB)
+            wp.sendNotification(sub, JSON.stringify({ t: "daily" }), { TTL: 6 * 3600 })
+              .then(r => console.log("Gönderildi:", r.statusCode))
+              .catch(e => { console.error("Hata:", e.statusCode, e.body); process.exit(e.statusCode === 410 ? 0 : 1) })
+          '

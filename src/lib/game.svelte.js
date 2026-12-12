@@ -30,6 +30,14 @@ function fresh() {
     storiesRead: {},      // durak id → true (soru doğru cevaplandı)
     custom: [],           // hikâyeden desteye eklenen kendi kelimelerin
     ttsRate: 1,           // hikâye okuma hızı
+    dailyGoal: 50,        // günlük XP hedefi
+    todayXp: { day: 0, xp: 0 },
+    chestDay: 0,          // günlük sandığın açıldığı gün
+    shields: 0,           // seri koruyucu sayısı (en fazla 2)
+    shieldUsedDay: 0,     // en son koruyucunun devreye girdiği gün
+    lastBackup: 0,        // son yedek alma zamanı
+    matchBest: 0,         // Eşleştirme Yarışı rekoru
+    notify: false,        // bildirim kuruldu mu
   }
 }
 
@@ -45,6 +53,88 @@ export const game = $state(load())
 
 export function save() {
   try { localStorage.setItem(KEY, JSON.stringify(game)) } catch (e) {}
+  writeMeta()
+}
+
+// Bildirimi hazırlayan service worker'ın okuyacağı küçük özet
+function writeMeta() {
+  if (typeof caches === 'undefined') return
+  const meta = {
+    day: today(),
+    streak: streakNow(),
+    shields: game.shields,
+    due: dueWords().length,
+    goal: game.dailyGoal,
+    todayXp: game.todayXp.day === today() ? game.todayXp.xp : 0,
+  }
+  caches.open('ik-meta')
+    .then(c => c.put('meta.json', new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } })))
+    .catch(() => {})
+}
+
+// ---- gün, seri, günlük hedef ----
+const dayDiff = (a, b) => Math.round((a - b) / DAY)
+export { today }
+
+// Ekranda gösterilecek seri: kaçırılan günleri koruyucular karşılıyorsa seri sürer
+export function streakNow() {
+  if (!game.lastDay) return 0
+  const gap = dayDiff(today(), game.lastDay)
+  if (gap <= 1) return game.streak
+  return game.shields >= gap - 1 ? game.streak : 0
+}
+// Bugün bir şey yapıldı: seriyi güncelle
+function touchDay() {
+  const t = today()
+  if (game.lastDay === t) return
+  if (!game.lastDay) game.streak = 1
+  else {
+    const missed = dayDiff(t, game.lastDay) - 1
+    if (missed <= 0) game.streak += 1
+    else if (game.shields >= missed) {
+      game.shields -= missed
+      game.shieldUsedDay = t
+      game.streak += 1
+    } else game.streak = 1
+  }
+  game.lastDay = t
+}
+export function addXp(n) {
+  const t = today()
+  if (game.todayXp.day !== t) game.todayXp = { day: t, xp: 0 }
+  game.todayXp.xp += n
+  game.xp += n
+  touchDay()
+}
+export function todayXp() {
+  return game.todayXp.day === today() ? game.todayXp.xp : 0
+}
+export function chestReady() {
+  return todayXp() >= game.dailyGoal && game.chestDay !== today()
+}
+export function openChest() {
+  if (!chestReady()) return null
+  game.chestDay = today()
+  const gold = 20 + Math.floor(Math.random() * 21)
+  game.gold += gold
+  save()
+  return gold
+}
+export const SHIELD_PRICE = 60
+export const SHIELD_MAX = 2
+export function buyShield() {
+  if (game.gold < SHIELD_PRICE || game.shields >= SHIELD_MAX) return false
+  game.gold -= SHIELD_PRICE
+  game.shields += 1
+  save()
+  return true
+}
+export function backupAgeDays() {
+  return game.lastBackup ? dayDiff(today(), new Date(game.lastBackup).setHours(0, 0, 0, 0)) : null
+}
+export function needBackup() {
+  const age = backupAgeDays()
+  return game.doneStops.length > 0 && (age === null || age >= 7)
 }
 
 export function setDark(v) {
@@ -108,11 +198,6 @@ export function mastery(word) {
 
 // ---- oturum bitince ----
 export function finishSession({ stopId, seconds, correct, total }) {
-  const t = today()
-  if (game.lastDay !== t) {
-    game.streak = game.lastDay === t - DAY ? game.streak + 1 : 1
-    game.lastDay = t
-  }
   if (game.week.start !== weekStart()) game.week = { start: weekStart(), seconds: 0 }
   game.week.seconds += seconds
 
@@ -130,7 +215,7 @@ export function finishSession({ stopId, seconds, correct, total }) {
       unlocked = nr ? `Yeni bölge: ${nr.name}` : null
     }
   }
-  game.xp += xp
+  addXp(xp)
   game.gold += gold
   save()
   return { xp, gold, unlocked, correct, total }
@@ -145,14 +230,30 @@ export function resetAll() {
 export function finishStory(stopId, correct) {
   if (!correct || game.storiesRead[stopId]) return null
   game.storiesRead[stopId] = true
-  game.xp += 15
+  addXp(15)
   game.gold += 5
   save()
   return { xp: 15, gold: 5 }
 }
 
 // ---- dışa / içe aktarma (telefon ↔ bilgisayar) ----
+// ---- Eşleştirme Yarışı ----
+export function finishMatch({ matched, seconds }) {
+  if (game.week.start !== weekStart()) game.week = { start: weekStart(), seconds: 0 }
+  game.week.seconds += seconds
+  const xp = matched * 3
+  const gold = Math.floor(matched / 2)
+  const record = matched > game.matchBest
+  if (record) game.matchBest = matched
+  if (xp > 0) addXp(xp)
+  game.gold += gold
+  save()
+  return { xp, gold, record, best: game.matchBest }
+}
+
 export function exportJson() {
+  game.lastBackup = Date.now()
+  save()
   return JSON.stringify({ app: 'ingilizce-kocu', v: 1, at: new Date().toISOString(), data: game }, null, 1)
 }
 export function importJson(text) {

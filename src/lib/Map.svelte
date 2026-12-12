@@ -1,12 +1,12 @@
 <script>
   import { fly } from 'svelte/transition'
   import { regions } from './data/regions.js'
-  import { game, stopState, currentIndex, dueWords, regionUnlocked, regionDone } from './game.svelte.js'
+  import { game, stopState, currentIndex, dueWords, regionUnlocked, regionDone, streakNow, todayXp, chestReady, openChest, today } from './game.svelte.js'
   import Fox from './Fox.svelte'
   import KampusDeco from './KampusDeco.svelte'
   import SehirDeco from './SehirDeco.svelte'
 
-  let { t, ri, onRegion, onStart, onReview, onToggleTheme } = $props()
+  let { t, ri, onRegion, onStart, onReview, onQuick, onToggleTheme } = $props()
 
   const DECO = { kampus: KampusDeco, sehir: SehirDeco }
 
@@ -26,6 +26,15 @@
   let ringDash = $derived(Math.min(1, weekMin / game.weekGoalMin) * 113)
   let dir = $state(1)   // geçiş yönü: 1 = sonraki bölge (yukarıdan gelir)
   let hint = $state('')
+  let tx = $derived(todayXp())
+  let goalPct = $derived(Math.min(100, (tx / game.dailyGoal) * 100))
+  let ready = $derived(chestReady())
+  let chestDone = $derived(game.chestDay === today())
+  let chestGold = $state(0)
+  function claim() {
+    const g = openChest()
+    if (g) { chestGold = g; setTimeout(() => (chestGold = 0), 2600) }
+  }
 
   let mapEl
   $effect(() => {
@@ -56,7 +65,7 @@
     <div class="pills">
       <div class="pill" style:background={t.pillA}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8590C" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/></svg>
-        {game.streak} gün
+        {streakNow()} gün{#if game.shields > 0}<span class="shield" title="Seri koruyucu">🛡️{game.shields}</span>{/if}
       </div>
       <div class="pill" style:background={t.pillB}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D69E2E" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h5"/></svg>
@@ -161,24 +170,44 @@
   {#if hint}<div class="toast">{hint}</div>{/if}
 
   <div class="bottomcard" style:background={t[region.ground]}>
-    <button class="review" style:background={t.surface} style:border-color={t.border} disabled={due === 0} onclick={onReview}>
-      <div>
-        <div class="rtitle">Tekrar zamanı</div>
-        <div class="rdesc" style:color={t.muted}>{due > 0 ? `${due} kelime seni bekliyor` : 'Şimdilik tekrar edilecek kelime yok'}</div>
+    <div class="daily" style:background={t.surface} style:border-color={ready ? '#F2C94C' : t.border}>
+      <div class="dtop">
+        <span class="dtitle">Bugünkü hedef</span>
+        {#if ready}
+          <button class="chestbtn" onclick={claim}>🎁 Sandığı aç</button>
+        {:else if chestDone}
+          <span class="dmeta" style:color={t.ok}>Tamam ✓ sandık açıldı</span>
+        {:else}
+          <span class="dmeta" style:color={t.muted}>{tx}/{game.dailyGoal} XP</span>
+        {/if}
       </div>
-      <div class="rbadge" style:background={due > 0 ? '#FF7A45' : t.tile} style:color={due > 0 ? '#14182B' : t.muted}>{due}</div>
-    </button>
+      <div class="dbar" style:background={t.tile}><div style:width="{goalPct}%" style:background={goalPct >= 100 ? '#27AE60' : '#F2C94C'}></div></div>
+    </div>
+    <div class="row2">
+      <button class="review" style:background={t.surface} style:border-color={t.border} disabled={due === 0} onclick={onReview}>
+        <div>
+          <div class="rtitle">Tekrar zamanı</div>
+          <div class="rdesc" style:color={t.muted}>{due > 0 ? `${due} kelime bekliyor` : 'Şimdilik yok'}</div>
+        </div>
+        <div class="rbadge" style:background={due > 0 ? '#FF7A45' : t.tile} style:color={due > 0 ? '#14182B' : t.muted}>{due}</div>
+      </button>
+      <button class="quick" onclick={onQuick} aria-label="Hızlı tur: Eşleştirme Yarışı">
+        <span class="qicon">⚡</span>
+        <span class="qtxt">Hızlı tur<small>60 sn</small></span>
+      </button>
+    </div>
   </div>
+  {#if chestGold}<div class="toast gold">🎁 +{chestGold} altın!</div>{/if}
 
 </div>
 
 <style>
   .screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
-  .top{display:flex;justify-content:space-between;align-items:center;padding:max(14px, env(safe-area-inset-top)) 16px 8px 20px}
-  .pills{display:flex;gap:8px}
-  .pill{display:flex;align-items:center;gap:6px;border-radius:999px;padding:6px 12px;font-weight:800;font-size:15px}
-  .week{display:flex;align-items:center;gap:6px}
-  .weektxt{font-size:12px;line-height:1.2;display:flex;flex-direction:column}
+  .top{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:max(14px, env(safe-area-inset-top)) 12px 8px 14px}
+  .pills{display:flex;gap:6px}
+  .pill{display:flex;align-items:center;gap:5px;border-radius:999px;padding:6px 10px;font-weight:800;font-size:14px;white-space:nowrap}
+  .week{display:flex;align-items:center;gap:5px}
+  .weektxt{font-size:11px;line-height:1.2;display:flex;flex-direction:column;white-space:nowrap}
   .themebtn{width:44px;height:44px;border-radius:14px;border:none;display:flex;align-items:center;justify-content:center}
   .region{margin:6px 16px 0;color:#FFF8EF;border-radius:20px;padding:12px 8px;display:flex;gap:6px;align-items:center;position:relative;z-index:2}
   .rmain{flex:1;min-width:0}
@@ -204,8 +233,23 @@
   .nextregion.open{border-color:#FF7A45;animation:bob 1.8s ease-in-out infinite}
   .lockcard{position:absolute;left:40px;right:40px;top:560px;border:2px solid;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:4px;text-align:center;font-size:14px}
   .toast{position:absolute;left:24px;right:24px;bottom:90px;background:#14182B;color:#FFF8EF;border:2px solid #FF7A45;border-radius:14px;padding:10px 12px;font-weight:700;font-size:13px;z-index:5;animation:pop .3s ease-out}
-  .bottomcard{padding:0 16px 12px}
-  .review{width:100%;border:2px solid;border-radius:18px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;text-align:left}
+  .bottomcard{padding:0 16px 12px;display:flex;flex-direction:column;gap:8px}
+  .daily{border:2px solid;border-radius:16px;padding:8px 12px}
+  .dtop{display:flex;justify-content:space-between;align-items:center;min-height:26px}
+  .dtitle{font-weight:800;font-size:14px}
+  .dmeta{font-weight:800;font-size:13px}
+  .dbar{height:8px;border-radius:999px;overflow:hidden;margin-top:6px}
+  .dbar div{height:100%;border-radius:999px;transition:width .4s}
+  .chestbtn{border:none;border-radius:999px;background:#F2C94C;color:#14182B;font-weight:800;font-size:13px;padding:5px 12px;animation:bob 1.6s ease-in-out infinite}
+  .row2{display:flex;gap:8px}
+  .quick{flex-shrink:0;width:104px;border:none;border-radius:18px;background:#2F80ED;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 0 #1D5FC0}
+  .quick:active{transform:translateY(3px)}
+  .qicon{font-size:22px}
+  .qtxt{display:flex;flex-direction:column;font-weight:800;font-size:14px;line-height:1.1;text-align:left}
+  .qtxt small{font-weight:700;font-size:11px;opacity:.85}
+  .shield{margin-left:4px;font-size:12px}
+  .toast.gold{bottom:200px;border-color:#F2C94C}
+  .review{flex:1;min-width:0;border:2px solid;border-radius:18px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;text-align:left}
   .review:disabled{cursor:default;opacity:.85}
   .rtitle{font-weight:800;font-size:15px}
   .rdesc{font-size:13px}

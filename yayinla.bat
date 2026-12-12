@@ -9,6 +9,15 @@ if exist deploy.yml (
   move /Y deploy.yml .github\workflows\deploy.yml >nul
   echo Yayinlama ayari yerine tasindi.
 )
+if exist workflows-yeni\*.yml (
+  if not exist .github\workflows mkdir .github\workflows
+  move /Y workflows-yeni\*.yml .github\workflows\ >nul
+  rmdir workflows-yeni 2>nul
+  echo Yeni GitHub islemleri yerine tasindi.
+)
+if exist bildirim-gizli-anahtar.txt (
+  git check-ignore -q bildirim-gizli-anahtar.txt || (echo HATA: gizli anahtar dosyasi korunmuyor, durduruldu. & pause & exit /b 1)
+)
 git config user.name >nul 2>&1 || git config --global user.name "Hasan Taha Yetis"
 git config user.email >nul 2>&1 || git config --global user.email "hasantaha807-ship-it@users.noreply.github.com"
 if not exist .git git init -b main

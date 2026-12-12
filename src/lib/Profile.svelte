@@ -1,6 +1,7 @@
 <script>
   import { allWords, allStops } from './data/regions.js'
-  import { game, save, setDark, exportJson, importJson, resetAll, activeRegionIndex } from './game.svelte.js'
+  import { game, save, setDark, exportJson, importJson, resetAll, activeRegionIndex, streakNow, buyShield, SHIELD_PRICE, SHIELD_MAX, backupAgeDays, needBackup } from './game.svelte.js'
+  import { pushSupported, enablePush, currentSubscription, testNotification, SECRET_URL } from './push.js'
   import { regions } from './data/regions.js'
   import Fox from './Fox.svelte'
 
@@ -18,6 +19,43 @@
 
   const GOALS = [30, 60, 90, 120, 150]
   function setGoal(g) { game.weekGoalMin = g; save() }
+  const DAILY = [30, 50, 100, 150]
+  function setDaily(g) { game.dailyGoal = g; save() }
+
+  // seri koruyucu
+  let shopMsg = $state('')
+  function buy() {
+    shopMsg = buyShield() ? 'Seri koruyucu alındı 🛡️' : game.shields >= SHIELD_MAX ? `En fazla ${SHIELD_MAX} koruyucu taşıyabilirsin.` : `${SHIELD_PRICE} altın gerekiyor.`
+    setTimeout(() => (shopMsg = ''), 2500)
+  }
+
+  // ilerleme koruması
+  let persisted = $state(null)
+  $effect(() => { navigator.storage?.persisted?.().then(v => (persisted = v)).catch(() => {}) })
+  let age = $derived(backupAgeDays())
+
+  // günlük hatırlatma
+  let subCode = $state('')
+  let pushMsg = $state('')
+  let pushErr = $state(false)
+  $effect(() => { currentSubscription().then(c => { if (c) subCode = c }) })
+  async function turnOn() {
+    pushMsg = ''; pushErr = false
+    try {
+      subCode = await enablePush()
+      game.notify = true
+      save()
+      pushMsg = 'Bildirim izni tamam. Şimdi aşağıdaki kodu GitHub’a kaydet.'
+    } catch (e) { pushErr = true; pushMsg = e.message }
+  }
+  async function copyCode() {
+    try { await navigator.clipboard.writeText(subCode); pushMsg = 'Kod kopyalandı.' }
+    catch (e) { pushMsg = 'Kopyalanamadı; kutudaki metni elle seç.' }
+  }
+  async function test() {
+    try { await testNotification(); pushMsg = 'Deneme bildirimi gönderildi.' }
+    catch (e) { pushErr = true; pushMsg = e.message }
+  }
 
   function doExport() {
     const blob = new Blob([exportJson()], { type: 'application/json' })
@@ -61,13 +99,60 @@
   </div>
 
   <div class="stats">
-    <div class="st" style:background={t.surface} style:border-color={t.border}><b>{game.streak}</b><span style:color={t.muted}>gün seri</span></div>
+    <div class="st" style:background={t.surface} style:border-color={t.border}><b>{streakNow()}</b><span style:color={t.muted}>gün seri</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{game.gold}</b><span style:color={t.muted}>altın</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{learned}</b><span style:color={t.muted}>kelime</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{goldWords}</b><span style:color={t.muted}>altın kelime</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{game.doneStops.length}/{allStops.length}</b><span style:color={t.muted}>durak</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{stories}</b><span style:color={t.muted}>hikâye</span></div>
   </div>
+
+  <section style:background={t.surface} style:border-color={t.border}>
+    <div class="sh">Günlük hedef</div>
+    <div class="sd" style:color={t.muted}>Hedefe ulaşınca haritada günlük sandık açılır. Bir durak ≈ 100 XP, hızlı tur ≈ 30–60 XP.</div>
+    <div class="goals">
+      {#each DAILY as g}
+        <button class="g" style:background={game.dailyGoal === g ? '#2F80ED' : t.bg} style:color={game.dailyGoal === g ? '#FFFFFF' : t.ink} style:border-color={game.dailyGoal === g ? '#2F80ED' : t.border} onclick={() => setDaily(g)}>{g} XP</button>
+      {/each}
+    </div>
+  </section>
+
+  <section style:background={t.surface} style:border-color={t.border}>
+    <div class="line">
+      <div>
+        <div class="sh">Seri koruyucu 🛡️ {game.shields}/{SHIELD_MAX}</div>
+        <div class="sd" style:color={t.muted}>Bir günü kaçırırsan serin kendiliğinden korunur. Fiyatı {SHIELD_PRICE} altın.</div>
+      </div>
+      <button class="buy" disabled={game.shields >= SHIELD_MAX || game.gold < SHIELD_PRICE} onclick={buy}>Al</button>
+    </div>
+    {#if shopMsg}<div class="msg" style:color={t.ok}>{shopMsg}</div>{/if}
+  </section>
+
+  <section style:background={t.surface} style:border-color={t.border}>
+    <div class="sh">Günlük hatırlatma 🔔</div>
+    {#if !pushSupported()}
+      <div class="sd" style:color={t.muted}>Bu tarayıcı bildirimleri desteklemiyor. Telefondaki yüklü uygulamadan dene.</div>
+    {:else}
+      <div class="sd" style:color={t.muted}>Her akşam 20.30 civarı, serine ve tekrar bekleyen kelimelerine göre bir hatırlatma gelir.</div>
+      <div class="btns">
+        <button class="b primary" onclick={turnOn}>{subCode ? 'Bildirimler açık ✓' : 'Bildirimleri aç'}</button>
+        {#if subCode}<button class="b" style:background={t.bg} style:border-color={t.border} onclick={test}>Deneme</button>{/if}
+      </div>
+      {#if subCode}
+        <details class="setup" style:border-color={t.border}>
+          <summary>GitHub kurulumu (bir kez)</summary>
+          <ol>
+            <li>Aşağıdaki kodu kopyala.</li>
+            <li><a href={SECRET_URL} target="_blank" rel="noopener">GitHub’da gizli değişken sayfasını</a> aç.</li>
+            <li>Name: <b>PUSH_SUB</b>, Secret: kopyaladığın kod → <b>Add secret</b>.</li>
+          </ol>
+          <textarea readonly rows="3" value={subCode} style:background={t.bg} style:color={t.ink} style:border-color={t.border}></textarea>
+          <button class="b" style:background={t.bg} style:border-color={t.border} onclick={copyCode}>Kodu kopyala</button>
+        </details>
+      {/if}
+      {#if pushMsg}<div class="msg" style:color={pushErr ? t.no : t.ok}>{pushMsg}</div>{/if}
+    {/if}
+  </section>
 
   <section style:background={t.surface} style:border-color={t.border}>
     <div class="sh">Haftalık hedef</div>
@@ -87,7 +172,11 @@
   </section>
 
   <section style:background={t.surface} style:border-color={t.border}>
-    <div class="sh">İlerlemeyi taşı</div>
+    <div class="sh">İlerlemeni koru</div>
+    <div class="sd" style:color={needBackup() ? t.no : t.muted}>
+      {age === null ? 'Henüz hiç yedek almadın.' : age === 0 ? 'Son yedek: bugün ✓' : `Son yedek: ${age} gün önce${age >= 7 ? ' — yeni bir yedek al.' : ''}`}
+      {persisted === true ? ' Tarayıcı ilerlemeni kalıcı tutuyor.' : persisted === false ? ' Tarayıcı yer açmak için verileri silebilir; haftada bir yedek al.' : ''}
+    </div>
     <div class="sd" style:color={t.muted}>İlerleme her cihazda ayrı tutulur. Telefondaki ilerlemeyi bilgisayara geçirmek için telefonda “Yedek al”, bilgisayarda o dosyayla “Yedeği yükle”.</div>
     <div class="btns">
       <button class="b primary" onclick={doExport}>Yedek al</button>
@@ -127,5 +216,12 @@
   .b{flex:1;height:46px;border:2px solid transparent;border-radius:14px;font-weight:800;font-size:14px}
   .primary{background:#FF7A45;color:#14182B}
   .msg{font-size:13px;font-weight:700;margin-top:8px}
+  .buy{flex-shrink:0;height:40px;padding:0 18px;border:none;border-radius:12px;background:#F2C94C;color:#14182B;font-weight:800}
+  .buy:disabled{opacity:.45;cursor:default}
+  .setup{margin-top:10px;border:2px dashed;border-radius:12px;padding:8px 10px;font-size:13px}
+  .setup summary{font-weight:800;cursor:pointer}
+  .setup ol{padding-left:18px;margin:8px 0}
+  .setup a{color:#2F80ED;font-weight:800}
+  .setup textarea{width:100%;border:2px solid;border-radius:10px;font-size:11px;font-family:ui-monospace,monospace;padding:6px;margin:4px 0 8px;resize:none}
   .reset{display:block;margin:8px auto 0;background:none;border:none;font-weight:800;font-size:14px;padding:10px}
 </style>
