@@ -38,6 +38,7 @@ function fresh() {
     lastBackup: 0,        // son yedek alma zamanı
     matchBest: 0,         // Eşleştirme Yarışı rekoru
     notify: false,        // bildirim kuruldu mu
+    errBox: {},           // Hata Avı: id → { box, due }
   }
 }
 
@@ -275,4 +276,30 @@ export function addCustom(word) {
   game.cards[word.w] = { box: 1, due: Date.now(), seen: 0, wrong: 0 }
   save()
   return true
+}
+
+// ---- Hata Avı: hangi hatalar sorulsun, nasıl ilerlesin ----
+export function pickErrors(items, n = 8) {
+  const now = Date.now()
+  const due = [], unseen = [], rest = []
+  for (const it of items) {
+    const b = game.errBox[it.id]
+    if (!b) unseen.push(it)
+    else if (b.due <= now) due.push(it)
+    else rest.push(it)
+  }
+  const mix = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1])
+  rest.sort((p, q) => game.errBox[p.id].due - game.errBox[q.id].due)
+  return [...mix(due), ...mix(unseen), ...rest].slice(0, n)
+}
+export function rateError(id, ok) {
+  const b = game.errBox[id] ?? { box: 0, due: 0 }
+  b.box = ok ? Math.min(INTERVALS.length - 1, b.box + 1) : 1
+  b.due = today() + INTERVALS[b.box] * DAY
+  game.errBox[id] = b
+}
+export function errorStats(items) {
+  const solid = items.filter(it => (game.errBox[it.id]?.box ?? 0) >= 3).length
+  const seen = items.filter(it => game.errBox[it.id]).length
+  return { solid, seen, total: items.length }
 }

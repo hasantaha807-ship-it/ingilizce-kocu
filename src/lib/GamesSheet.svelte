@@ -1,0 +1,48 @@
+<script>
+  import { hatalar } from './data/hatalar.js'
+  import { game, errorStats } from './game.svelte.js'
+  let { t, open, onPick, onClose } = $props()
+  let es = $derived(errorStats(hatalar))
+</script>
+
+{#if open}
+  <button class="scrim" aria-label="Kapat" onclick={onClose}></button>
+  <div class="sheet" role="dialog" aria-label="Oyunlar" style:background={t.surface} style:border-color={t.border} style:color={t.ink}>
+    <div class="grab" style:background={t.border}></div>
+    <div class="k" style:color={t.accentText}>OYUNLAR</div>
+    <div class="name display">Ne oynayalım?</div>
+    <div class="sub" style:color={t.muted}>Hepsi öğrendiğin kelime ve cümlelerle oynanır, günlük hedefine sayılır.</div>
+
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('match')}>
+      <span class="ic" style:background="#2F80ED">⚡</span>
+      <span class="tx"><b>Eşleştirme Yarışı</b><small style:color={t.muted}>60 saniye · rekorun {game.matchBest} çift</small></span>
+    </button>
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('errors')}>
+      <span class="ic" style:background="#EB5757">🐞</span>
+      <span class="tx"><b>Hata Avı</b><small style:color={t.muted}>Cümledeki hatayı bul ve düzelt · {es.solid}/{es.total} hata kalıbı oturdu</small></span>
+    </button>
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('listen')}>
+      <span class="ic" style:background="#FF7A45">🎧</span>
+      <span class="tx"><b>Dinle ve diz</b><small style:color={t.muted}>Cümleyi dinle, kelimeleri sırala · hız artar</small></span>
+    </button>
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('shadow')}>
+      <span class="ic" style:background="#7C6BD6">🎙️</span>
+      <span class="tx"><b>Gölge okuma</b><small style:color={t.muted}>Dinle, tekrar et, kendini kaydet ve karşılaştır</small></span>
+    </button>
+  </div>
+{/if}
+
+<style>
+  .scrim{position:fixed;inset:0;background:rgba(5,8,20,.5);border:none;z-index:20;cursor:default}
+  .sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:430px;border:2px solid;border-bottom:none;border-radius:24px 24px 0 0;padding:10px 18px max(20px, env(safe-area-inset-bottom));z-index:21;animation:up .25s ease-out}
+  @keyframes up{from{transform:translate(-50%,40%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+  .grab{width:44px;height:5px;border-radius:3px;margin:0 auto 12px}
+  .k{font-size:12px;font-weight:800;letter-spacing:.08em}
+  .name{font-size:28px;font-weight:800;line-height:1.1}
+  .sub{font-size:13px;margin-bottom:12px}
+  .act{width:100%;display:flex;align-items:center;gap:12px;border:2px solid;border-radius:16px;padding:12px;margin-bottom:8px;text-align:left}
+  .ic{width:42px;height:42px;border-radius:12px;color:#FFFFFF;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .tx{display:flex;flex-direction:column}
+  .tx b{font-size:15px}
+  .tx small{font-size:13px}
+</style>

@@ -191,9 +191,9 @@
         </div>
         <div class="rbadge" style:background={due > 0 ? '#FF7A45' : t.tile} style:color={due > 0 ? '#14182B' : t.muted}>{due}</div>
       </button>
-      <button class="quick" onclick={onQuick} aria-label="Hızlı tur: Eşleştirme Yarışı">
+      <button class="quick" onclick={onQuick} aria-label="Oyunlar">
         <span class="qicon">⚡</span>
-        <span class="qtxt">Hızlı tur<small>60 sn</small></span>
+        <span class="qtxt">Oyunlar<small>hızlı tur</small></span>
       </button>
     </div>
   </div>

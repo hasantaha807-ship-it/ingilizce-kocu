@@ -1,12 +1,17 @@
 <script>
   import { regions } from './lib/data/regions.js'
-  import { game, setDark, dueWords, finishSession, finishMatch, activeRegionIndex, todayXp } from './lib/game.svelte.js'
+  import { game, setDark, dueWords, finishSession, finishMatch, activeRegionIndex, todayXp, pickErrors } from './lib/game.svelte.js'
   import { allWords } from './lib/data/regions.js'
   import { light, night } from './lib/theme.js'
   import CampusMap from './lib/Map.svelte'
   import Flashcards from './lib/Flashcards.svelte'
   import GapHunt from './lib/GapHunt.svelte'
   import MatchRush from './lib/MatchRush.svelte'
+  import ErrorHunt from './lib/ErrorHunt.svelte'
+  import ListenCatch from './lib/ListenCatch.svelte'
+  import GamesSheet from './lib/GamesSheet.svelte'
+  import { hatalar } from './lib/data/hatalar.js'
+  import { sentencePool } from './lib/sentences.js'
   import Result from './lib/Result.svelte'
   import Stories from './lib/Stories.svelte'
   import Album from './lib/Album.svelte'
@@ -20,6 +25,7 @@
   let result = $state(null)
   let sheetStop = $state(null)
   let storyId = $state(null)
+  let gamesOpen = $state(false)
   let ri = $state(activeRegionIndex())   // haritada gösterilen bölge
 
   let t = $derived(game.dark ? night : light)
@@ -43,7 +49,26 @@
     const s = sheetStop
     sheetStop = null
     if (what === 'story') { storyId = s.id; tab = 'stories' }
+    else if (what === 'listen') {
+      session = { kind: 'listen', mode: null, stopId: null, pool: sentencePool([s]), title: s.name }
+      screen = 'play'
+    }
     else play(what, s)
+  }
+  // ⚡ Oyunlar menüsü
+  function learnedStops() {
+    const done = regions.flatMap(r => r.stops).filter(s => game.doneStops.includes(s.id))
+    return done.length ? done : [regions[ri].stops[0]]
+  }
+  function pickGame(what) {
+    gamesOpen = false
+    if (what === 'match') return startQuick()
+    if (what === 'errors') {
+      session = { kind: 'errors', stopId: null, items: pickErrors(hatalar, 8), title: 'Sık yapılan hatalar' }
+    } else {
+      session = { kind: 'listen', mode: what === 'shadow' ? 'shadow' : 'order', stopId: null, pool: sentencePool(learnedStops()), title: 'Öğrendiklerin' }
+    }
+    screen = 'play'
   }
   // Hızlı tur: öğrendiğin kelimelerle Eşleştirme Yarışı
   function startQuick() {
@@ -76,9 +101,16 @@
     const before = todayXp()
     const wasNew = session.stopId && !game.doneStops.includes(session.stopId)
     const r = finishSession({ stopId: session.kind === 'cards' ? session.stopId : null, ...stats })
-    const heading = session.kind === 'gap' ? 'Av tamam!' : wasNew ? 'Durak tamam!' : 'Tekrar tamam!'
-    const kind = session.kind === 'gap' ? 'Boşluk Avı' : 'Hafıza Kartları'
-    result = { ...r, heading, title: `${kind} · ${session.title}`, goalDone: before < game.dailyGoal && todayXp() >= game.dailyGoal }
+    const NAMES = { gap: 'Boşluk Avı', errors: 'Hata Avı', listen: 'Dinle ve Yakala', cards: 'Hafıza Kartları' }
+    const HEAD = { gap: 'Av tamam!', errors: 'Bug avı bitti!', listen: 'Kulakların ısındı!' }
+    const heading = HEAD[session.kind] ?? (wasNew ? 'Durak tamam!' : 'Tekrar tamam!')
+    const kind = NAMES[session.kind]
+    const NOTES = {
+      errors: 'Takıldığın hata kalıplarını birkaç gün sonra yeniden soracağım.',
+      listen: (stats.mode ?? session.mode) === 'shadow' ? 'Gölge okumayı her gün birkaç cümle yapmak, telaffuzu en hızlı düzeltir.' : 'Dinlemeyi her gün biraz yapmak, bir kerede çok yapmaktan daha etkili.',
+    }
+    const stat = session.kind === 'listen' && (stats.mode ?? session.mode) === 'shadow' ? { value: `${stats.correct}/${stats.total}`, label: 'benzer' } : undefined
+    result = { ...r, heading, title: `${kind} · ${session.title}`, note: NOTES[session.kind], stat, goalDone: before < game.dailyGoal && todayXp() >= game.dailyGoal }
     screen = 'result'
   }
   function nav(id) {
@@ -90,7 +122,7 @@
 {#if screen === 'tabs'}
   <div class="shell" style:background={t.bg}>
     {#if tab === 'map'}
-      <CampusMap {t} {ri} onRegion={(n) => (ri = n)} onStart={tapStop} onReview={startReview} onQuick={startQuick} onToggleTheme={() => setDark(!game.dark)} />
+      <CampusMap {t} {ri} onRegion={(n) => (ri = n)} onStart={tapStop} onReview={startReview} onQuick={() => (gamesOpen = true)} onToggleTheme={() => setDark(!game.dark)} />
     {:else if tab === 'stories'}
       {#key storyId}
         <Stories {t} initial={storyId} />
@@ -103,9 +135,14 @@
     <Nav {t} {tab} onNav={nav} />
   </div>
   <StopSheet {t} stop={sheetStop} onPick={pick} onClose={() => (sheetStop = null)} />
+  <GamesSheet {t} open={gamesOpen} onPick={pickGame} onClose={() => (gamesOpen = false)} />
 {:else if screen === 'play'}
   {#key session}
-    {#if session.kind === 'match'}
+    {#if session.kind === 'errors'}
+      <ErrorHunt {t} items={session.items} onExit={() => (screen = 'tabs')} onDone={done} />
+    {:else if session.kind === 'listen'}
+      <ListenCatch {t} pool={session.pool} title={session.title} mode={session.mode} onExit={() => (screen = 'tabs')} onDone={done} />
+    {:else if session.kind === 'match'}
       <MatchRush {t} words={session.words} title={session.title} best={game.matchBest} onExit={() => (screen = 'tabs')} onDone={doneMatch} />
     {:else if session.kind === 'gap'}
       <GapHunt {t} words={session.words} title={session.title} onExit={() => (screen = 'tabs')} onDone={done} />
