@@ -25,7 +25,8 @@ self.addEventListener('fetch', e => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then(res => {
+      // GitHub Pages sayfayı 10 dk önbellekte tutar; güncellemeler hemen gelsin diye sunucuya sor
+      fetch(req.url, { cache: 'no-cache' }).then(res => {
         const copy = res.clone()
         caches.open(CACHE).then(c => c.put('./index.html', copy))
         return res

@@ -81,7 +81,14 @@
       setTimeout(() => {
         const w = nextWord(onBoard().filter(x => x.w !== a.w.w))
         left[L] = { key: ++n, w }
-        right[R] = { key: ++n, w }
+        // Yeni Türkçe kart boşalan yere değil, sağ sütunda rastgele bir yere girer;
+        // oradaki kart boşalan yere kayar. İki kart birden yenilendiği için
+        // hangisinin yeni olduğu ancak okuyarak anlaşılır.
+        const others = [0, 1, 2, 3, 4].filter(k => k !== R && k < right.length)
+        const j = others[Math.floor(Math.random() * others.length)]
+        const moved = right[j]
+        right[R] = { key: ++n, w: moved.w }
+        right[j] = { key: ++n, w }
       }, 220)
     } else {
       combo = 0
