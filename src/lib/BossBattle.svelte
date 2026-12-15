@@ -1,0 +1,205 @@
+<script>
+  import { rate, save } from './game.svelte.js'
+  import { findGap } from './gap.js'
+  import { speak, stopSpeaking } from './speak.js'
+  import { shuffle } from './sentences.js'
+  import Fox from './Fox.svelte'
+
+  let { t, region, onExit, onDone } = $props()
+
+  const N = 15
+  const HEARTS = 3
+  const TIME = { en2tr: 10, tr2en: 10, cloze: 14, listen: 12 }
+  const COLORS = { kampus: ['#7C6BD6', '#5A4BB0'], sehir: ['#2BA39A', '#1D7A73'] }
+  const [body, dark] = COLORS[region.id] ?? COLORS.kampus
+  const NAMES = { kampus: 'Final Sınavı Canavarı', sehir: 'Bürokrasi Ejderhası' }
+
+  // ---- soruları hazırla ----
+  const all = region.stops.flatMap(s => s.words)
+  function distractors(w, key, n = 3) {
+    const same = shuffle(all.filter(x => x.w !== w.w && x.pos === w.pos && x[key] !== w[key]))
+    const other = shuffle(all.filter(x => x.w !== w.w && x.pos !== w.pos && x[key] !== w[key]))
+    const out = []
+    for (const x of [...same, ...other]) {
+      if (out.length >= n) break
+      if (!out.some(y => y[key] === x[key])) out.push(x)
+    }
+    return out
+  }
+  function build() {
+    const types = ['en2tr', 'tr2en', 'cloze', 'listen']
+    return shuffle(all).slice(0, N).map((w, i) => {
+      let type = types[i % 4]
+      let gap = null
+      if (type === 'cloze') {
+        gap = findGap(w.ex, w.w)
+        if (!gap || gap.answer.toLowerCase() !== w.w.toLowerCase()) type = 'en2tr'
+      }
+      const key = type === 'en2tr' ? 'tr' : 'w'
+      const opts = shuffle([w, ...distractors(w, key)]).map(x => ({ label: x[key], ok: x.w === w.w }))
+      return { w, type, gap, opts }
+    }).sort(() => Math.random() - 0.5)
+  }
+  const qs = build()
+
+  const started = Date.now()
+  let i = $state(0)
+  let hearts = $state(HEARTS)
+  let correct = $state(0)
+  let picked = $state(null)      // seçilen şık indeksi ya da 'time'
+  let left = $state(10)
+  let hit = $state(false)
+  let hurt = $state(false)
+  let phase = $state('intro')    // 'intro' | 'fight'
+  let timer
+
+  let q = $derived(qs[i])
+  let hp = $derived(N - correct)
+
+  function startQ() {
+    picked = null
+    left = TIME[q.type]
+    clearInterval(timer)
+    if (q.type === 'listen') setTimeout(() => speak(q.w.w, 0.9), 200)
+    if (q.type === 'en2tr') setTimeout(() => speak(q.w.w, 0.95), 200)
+    timer = setInterval(() => {
+      left = Math.max(0, left - 0.1)
+      if (left <= 0) answer('time')
+    }, 100)
+  }
+  function begin() { phase = 'fight'; startQ() }
+
+  function answer(k) {
+    if (picked !== null) return
+    clearInterval(timer)
+    picked = k
+    const ok = k !== 'time' && q.opts[k].ok
+    if (ok) {
+      correct++
+      hit = true; setTimeout(() => (hit = false), 450)
+    } else {
+      hearts--
+      hurt = true; setTimeout(() => (hurt = false), 450)
+      rate(q.w.w, 0)   // takıldığın kelime tekrar listesine girer
+      save()
+    }
+    setTimeout(next, ok ? 700 : 1500)
+  }
+  function next() {
+    if (hearts <= 0) return end(false)
+    if (i + 1 >= qs.length) return end(true)
+    i++
+    startQ()
+  }
+  function end(won) {
+    clearInterval(timer)
+    stopSpeaking()
+    onDone({ regionId: region.id, won, correct, total: qs.length, hearts, seconds: Math.round((Date.now() - started) / 1000) })
+  }
+  $effect(() => () => clearInterval(timer))
+
+  const PROMPT = { en2tr: 'Türkçesi hangisi?', tr2en: 'İngilizcesi hangisi?', cloze: 'Boşluğa hangisi gelir?', listen: 'Duyduğun kelime hangisi?' }
+</script>
+
+<div class="screen" style:background={t.bg} style:color={t.ink}>
+  <header>
+    <button class="x" onclick={() => { clearInterval(timer); stopSpeaking(); onExit() }} aria-label="Çık" style:color={t.muted}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="hearts" aria-label="{hearts} can">
+      {#each Array(HEARTS) as _, k}<span class:lost={k >= hearts}>❤️</span>{/each}
+    </div>
+    <div class="kick" style:color={t.accentText}>BÖLGE FİNALİ</div>
+  </header>
+
+  <div class="arena">
+    <div class="boss" class:hit>
+      <svg width="150" height="130" viewBox="0 0 150 130" aria-hidden="true">
+        <ellipse cx="75" cy="124" rx="50" ry="6" fill="#000" opacity=".25"/>
+        <path d="M38 40 L28 8 L54 30 Z" fill={dark}/><path d="M112 40 L122 8 L96 30 Z" fill={dark}/>
+        <path d="M20 80 Q20 26 75 26 Q130 26 130 80 Q130 122 75 122 Q20 122 20 80 Z" fill={body}/>
+        <path d="M30 96 Q75 118 120 96 Q112 116 75 118 Q38 116 30 96 Z" fill={dark} opacity=".5"/>
+        <circle cx="55" cy="68" r="12" fill="#FFFFFF"/><circle cx="95" cy="68" r="12" fill="#FFFFFF"/>
+        <circle cx={hit ? 52 : 57} cy="70" r="5.5" fill="#14182B"/><circle cx={hit ? 92 : 97} cy="70" r="5.5" fill="#14182B"/>
+        <path d="M40 50 L66 58 M110 50 L84 58" stroke="#14182B" stroke-width="5" stroke-linecap="round"/>
+        <path d="M52 94 Q75 {hit ? 86 : 104} 98 94" fill="none" stroke="#14182B" stroke-width="5" stroke-linecap="round"/>
+        <path d="M60 96 L64 104 L68 97 M82 97 L86 104 L90 96" fill="#FFFFFF"/>
+      </svg>
+      <div class="bname" style:color={t.muted}>{NAMES[region.id] ?? 'Canavar'}</div>
+      <div class="hp" style:background={t.border}><div style:width="{(hp / N) * 100}%" style:background={hp > 5 ? '#EB5757' : '#F2994A'}></div></div>
+    </div>
+    <div class="fox" class:hurt><Fox size={56} /></div>
+  </div>
+
+  {#if phase === 'intro'}
+    <div class="intro">
+      <h1 class="display">{region.name} finali</h1>
+      <p style:color={t.muted}>Bölgenin 80 kelimesinden karışık {N} soru: anlam, boşluk ve dinleme. Her soru için süren kısıtlı. <b>3 canın</b> var; her doğru cevap canavara bir darbe.</p>
+      <button class="btn main" onclick={begin}>Savaşa başla ⚔️</button>
+    </div>
+  {:else}
+    <div class="timer" style:background={t.border}><div style:width="{(left / TIME[q.type]) * 100}%" style:background={left < 3 ? '#EB5757' : '#2F80ED'}></div></div>
+    <div class="ptitle" style:color={t.accentText}>{i + 1}/{qs.length} · {PROMPT[q.type]}</div>
+    <div class="prompt" style:background={t.surface} style:border-color={t.border}>
+      {#if q.type === 'en2tr'}
+        <span class="big display">{q.w.w}</span>
+        <button class="spk" style:background={t.pillC} onclick={() => speak(q.w.w, 0.95)} aria-label="Dinle">🔊</button>
+      {:else if q.type === 'tr2en'}
+        <span class="big display">{q.w.tr}</span>
+      {:else if q.type === 'cloze'}
+        <span class="sent">{q.w.ex.slice(0, q.gap.start)}<b class="blank" style:border-color={t.accentText}>{picked !== null ? q.gap.answer : '_____'}</b>{q.w.ex.slice(q.gap.end)}</span>
+      {:else}
+        <button class="listen" onclick={() => speak(q.w.w, 0.9)} aria-label="Tekrar dinle">🔊</button>
+        <span class="lhint" style:color={t.muted}>Tekrar dinlemek için dokun</span>
+      {/if}
+    </div>
+    <div class="opts">
+      {#each q.opts as op, k}
+        {@const st = picked === null ? '' : op.ok ? 'ok' : picked === k ? 'no' : ''}
+        <button class="opt" disabled={picked !== null}
+          style:background={st === 'ok' ? t.okBg : st === 'no' ? t.noBg : t.surface}
+          style:border-color={st === 'ok' ? t.ok : st === 'no' ? t.no : t.border}
+          style:color={st === 'ok' ? t.ok : st === 'no' ? t.no : t.ink}
+          onclick={() => answer(k)}>{op.label}</button>
+      {/each}
+    </div>
+    {#if picked === 'time'}<div class="tout" style:color={t.no}>Süre doldu! Doğrusu yeşil olan.</div>{/if}
+  {/if}
+</div>
+
+<style>
+  .screen{width:100%;max-width:430px;height:100dvh;display:flex;flex-direction:column;padding:max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));overflow-y:auto}
+  header{display:flex;align-items:center;gap:10px}
+  .x{background:none;border:none;padding:6px;display:flex}
+  .hearts{display:flex;gap:2px;font-size:20px}
+  .hearts .lost{filter:grayscale(1);opacity:.3}
+  .kick{margin-left:auto;font-size:12px;font-weight:800;letter-spacing:.08em}
+  .arena{position:relative;display:flex;justify-content:center;margin-top:4px}
+  .boss{display:flex;flex-direction:column;align-items:center;animation:bob 2.4s ease-in-out infinite}
+  .boss.hit{animation:hitshake .45s}
+  @keyframes hitshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px) rotate(-4deg)}60%{transform:translateX(10px) rotate(4deg)}}
+  .bname{font-size:12px;font-weight:800;margin-top:-4px}
+  .hp{width:170px;height:10px;border-radius:999px;overflow:hidden;margin-top:4px}
+  .hp div{height:100%;border-radius:999px;transition:width .3s}
+  .fox{position:absolute;left:6px;bottom:6px}
+  .fox.hurt{animation:hitshake .45s;filter:drop-shadow(0 0 8px #EB5757)}
+  .intro{text-align:center;margin-top:10px}
+  .intro h1{font-size:26px;margin:4px 0}
+  .intro p{font-size:14px;line-height:1.5}
+  .btn{width:100%;height:56px;border:none;border-radius:16px;font-weight:800;font-size:17px;margin-top:8px}
+  .main{background:#FF7A45;color:#14182B;box-shadow:0 5px 0 #D9541A}
+  .timer{height:8px;border-radius:999px;overflow:hidden;margin-top:12px}
+  .timer div{height:100%;border-radius:999px;transition:width .1s linear}
+  .ptitle{font-size:12px;font-weight:800;letter-spacing:.06em;margin-top:10px}
+  .prompt{border:2px solid;border-radius:18px;padding:14px;margin-top:8px;min-height:72px;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center}
+  .big{font-size:28px;font-weight:800}
+  .spk{border:none;border-radius:12px;width:40px;height:40px;font-size:18px}
+  .sent{font-size:17px;font-weight:700;line-height:1.5}
+  .blank{border-bottom:3px solid;padding:0 4px}
+  .listen{width:64px;height:64px;border-radius:50%;border:none;background:#FF7A45;font-size:26px;box-shadow:0 4px 0 #D9541A}
+  .lhint{font-size:12px;font-weight:700}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .opt{border:2px solid;border-radius:16px;padding:12px 8px;font-weight:800;font-size:15px;min-height:58px;line-height:1.2}
+  .opt:disabled{cursor:default}
+  .tout{text-align:center;font-weight:800;font-size:14px;margin-top:10px}
+</style>

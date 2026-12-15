@@ -6,7 +6,7 @@
   import KampusDeco from './KampusDeco.svelte'
   import SehirDeco from './SehirDeco.svelte'
 
-  let { t, ri, onRegion, onStart, onReview, onQuick, onToggleTheme } = $props()
+  let { t, ri, onRegion, onStart, onReview, onQuick, onToggleTheme, onBoss } = $props()
 
   const DECO = { kampus: KampusDeco, sehir: SehirDeco }
 
@@ -96,6 +96,11 @@
       <div class="rlabel">BÖLGE {region.num} · {region.level}</div>
       <div class="display rname">{region.name}</div>
       <div class="rsub">{unlocked ? `${region.stops.length} duraktan ${doneCount}'ü tamam` : 'Kilitli'}</div>
+      {#if unlocked && regionDone(region)}
+        <button class="bosschip" class:won={game.bossWins[region.id]} onclick={() => onBoss?.(region)}>
+          {game.bossWins[region.id] ? '🏆 Final kazanıldı · tekrar' : '👑 Bölge Finali hazır!'}
+        </button>
+      {/if}
     </div>
     <div class="bars">
       {#each region.stops as s, i}
@@ -211,6 +216,8 @@
   .themebtn{width:44px;height:44px;border-radius:14px;border:none;display:flex;align-items:center;justify-content:center}
   .region{margin:6px 16px 0;color:#FFF8EF;border-radius:20px;padding:12px 8px;display:flex;gap:6px;align-items:center;position:relative;z-index:2}
   .rmain{flex:1;min-width:0}
+  .bosschip{margin-top:6px;border:none;border-radius:999px;padding:4px 10px;font-weight:800;font-size:12px;background:#F2C94C;color:#14182B;animation:bob 1.8s ease-in-out infinite}
+  .bosschip.won{background:#3A3218;color:#F2C94C;animation:none}
   .arrow{width:30px;height:44px;border:none;background:none;color:#FFF8EF;display:flex;align-items:center;justify-content:center;flex-shrink:0}
   .arrow:disabled{opacity:.25;cursor:default}
   .rlabel{font-size:12px;font-weight:800;letter-spacing:.08em;color:#FFB08F}

@@ -39,6 +39,8 @@ function fresh() {
     matchBest: 0,         // Eşleştirme Yarışı rekoru
     notify: false,        // bildirim kuruldu mu
     errBox: {},           // Hata Avı: id → { box, due }
+    sprints: {},          // Okuma Sprinti: hikâye id → [{ wpm, score, at }] (son 5)
+    bossWins: {},         // Bölge Finali: bölge id → { wins, best, at }
   }
 }
 
@@ -302,4 +304,51 @@ export function errorStats(items) {
   const solid = items.filter(it => (game.errBox[it.id]?.box ?? 0) >= 3).length
   const seen = items.filter(it => game.errBox[it.id]).length
   return { solid, seen, total: items.length }
+}
+
+// ---- Okuma Sprinti ----
+export function finishSprint({ storyId, wpm, score, seconds }) {
+  if (game.week.start !== weekStart()) game.week = { start: weekStart(), seconds: 0 }
+  game.week.seconds += seconds
+  // 500 kelime/dk üstü okumadan geçmek demektir: kaydedilmez, ödül yalnızca doğrulara
+  const valid = wpm <= 500
+  const list = game.sprints[storyId] ?? []
+  const prev = list.length ? list[list.length - 1] : null
+  const bestEff = Math.max(0, ...Object.values(game.sprints).flat().map(x => Math.round(x.wpm * x.score / 3)))
+  if (valid) {
+    list.push({ wpm, score, at: Date.now() })
+    game.sprints[storyId] = list.slice(-5)
+  }
+  const eff = Math.round(wpm * score / 3)
+  const xp = (valid ? 5 : 0) + score * 10
+  const gold = valid ? score * 3 : 0
+  addXp(xp)
+  game.gold += gold
+  save()
+  return { xp, gold, prev, eff, valid, record: valid && eff > bestEff }
+}
+export function sprintCount(storyId) {
+  return game.sprints[storyId]?.length ?? 0
+}
+
+// ---- Bölge Finali ----
+export function finishBoss({ regionId, won, correct, total, hearts, seconds }) {
+  if (game.week.start !== weekStart()) game.week = { start: weekStart(), seconds: 0 }
+  game.week.seconds += seconds
+  const xp = correct * 10
+  let gold = Math.floor(correct / 2)
+  let first = false
+  if (won) {
+    const b = game.bossWins[regionId] ?? { wins: 0, best: 0, at: 0 }
+    first = b.wins === 0
+    gold += first ? 100 : 30
+    b.wins += 1
+    b.best = Math.max(b.best, hearts)
+    b.at = Date.now()
+    game.bossWins[regionId] = b
+  }
+  addXp(xp)
+  game.gold += gold
+  save()
+  return { xp, gold, first }
 }

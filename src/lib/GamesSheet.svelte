@@ -17,6 +17,10 @@
       <span class="ic" style:background="#2F80ED">⚡</span>
       <span class="tx"><b>Eşleştirme Yarışı</b><small style:color={t.muted}>60 saniye · rekorun {game.matchBest} çift</small></span>
     </button>
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('sprint')}>
+      <span class="ic" style:background="#27AE60">📖</span>
+      <span class="tx"><b>Okuma Sprinti</b><small style:color={t.muted}>Süreyle oku, sınav tipi 3 soru · kelime/dk</small></span>
+    </button>
     <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('errors')}>
       <span class="ic" style:background="#EB5757">🐞</span>
       <span class="tx"><b>Hata Avı</b><small style:color={t.muted}>Cümledeki hatayı bul ve düzelt · {es.solid}/{es.total} hata kalıbı oturdu</small></span>

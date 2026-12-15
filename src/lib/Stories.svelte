@@ -6,7 +6,7 @@
   import WordSheet from './WordSheet.svelte'
   import Fox from './Fox.svelte'
 
-  let { t, initial = null } = $props()
+  let { t, initial = null, onSprint } = $props()
 
   let openId = $state(null)
   let sheetWord = $state(null)
@@ -156,6 +156,9 @@
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
       </button>
       <span class="crumb" style:color={t.accentText}>{reg.name} · {stop.name}</span>
+      {#if onSprint}
+        <button class="sprintbtn" style:background={t.pillC} style:color={t.ink} onclick={() => { const id = openId; close(); onSprint(id) }}>⏱️ Sprint</button>
+      {/if}
     </header>
 
     <div class="scroll">
@@ -247,7 +250,8 @@
   .reader{position:fixed;inset:0;margin:0 auto;max-width:430px;display:flex;flex-direction:column;z-index:10}
   header{display:flex;align-items:center;gap:8px;padding:max(12px, env(safe-area-inset-top)) 12px 4px}
   .back{background:none;border:none;padding:8px;display:flex}
-  .crumb{font-size:13px;font-weight:800}
+  .crumb{font-size:13px;font-weight:800;flex:1}
+  .sprintbtn{border:none;border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;margin-right:4px}
   .scroll{flex:1;overflow-y:auto;padding:0 20px 24px}
   .info{font-size:13px;font-weight:700}
   .par{font-size:18px;line-height:1.75;margin:14px 0}

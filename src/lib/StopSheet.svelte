@@ -1,7 +1,7 @@
 <script>
   import { allStories as stories } from './data/regions.js'
   import { game } from './game.svelte.js'
-  let { t, stop, onPick, onClose } = $props()
+  let { t, stop, bossReady = false, onPick, onClose } = $props()
 </script>
 
 {#if stop}
@@ -12,6 +12,12 @@
     <div class="name display">{stop.name}</div>
     <div class="sub" style:color={t.muted}>{stop.words.length} kelime · bir etkinlik seç</div>
 
+    {#if bossReady}
+      <button class="act boss" style:background={t.bg} style:border-color="#F2C94C" onclick={() => onPick('boss')}>
+        <span class="ic" style:background="#F2C94C">👑</span>
+        <span class="tx"><b>Bölge Finali</b><small style:color={t.muted}>3 can, 15 karışık soru · kazanınca kupa</small></span>
+      </button>
+    {/if}
     <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('gap')}>
       <span class="ic" style:background="#FF7A45">__</span>
       <span class="tx"><b>Boşluk Avı</b><small style:color={t.muted}>Cümledeki eksik kelimeyi yaz</small></span>

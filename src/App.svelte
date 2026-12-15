@@ -1,6 +1,6 @@
 <script>
   import { regions } from './lib/data/regions.js'
-  import { game, setDark, dueWords, finishSession, finishMatch, activeRegionIndex, todayXp, pickErrors } from './lib/game.svelte.js'
+  import { game, setDark, dueWords, finishSession, finishMatch, finishSprint, finishBoss, activeRegionIndex, todayXp, pickErrors, sprintCount, regionDone } from './lib/game.svelte.js'
   import { allWords } from './lib/data/regions.js'
   import { light, night } from './lib/theme.js'
   import CampusMap from './lib/Map.svelte'
@@ -10,6 +10,8 @@
   import ErrorHunt from './lib/ErrorHunt.svelte'
   import ListenCatch from './lib/ListenCatch.svelte'
   import GamesSheet from './lib/GamesSheet.svelte'
+  import ReadingSprint from './lib/ReadingSprint.svelte'
+  import BossBattle from './lib/BossBattle.svelte'
   import { hatalar } from './lib/data/hatalar.js'
   import { sentencePool } from './lib/sentences.js'
   import Result from './lib/Result.svelte'
@@ -49,6 +51,7 @@
     const s = sheetStop
     sheetStop = null
     if (what === 'story') { storyId = s.id; tab = 'stories' }
+    else if (what === 'boss') startBoss(regions[ri])
     else if (what === 'listen') {
       session = { kind: 'listen', mode: null, stopId: null, pool: sentencePool([s]), title: s.name }
       screen = 'play'
@@ -60,9 +63,24 @@
     const done = regions.flatMap(r => r.stops).filter(s => game.doneStops.includes(s.id))
     return done.length ? done : [regions[ri].stops[0]]
   }
+  // Okuma Sprinti: en az denenmiş, bitirilmiş bir durağın hikâyesi (önce bulunduğun bölge)
+  function startSprint(storyId) {
+    if (!storyId) {
+      const cur = regions[ri].stops.filter(s => game.doneStops.includes(s.id))
+      const pool = cur.length ? cur : learnedStops()
+      storyId = [...pool].sort((a, b) => sprintCount(a.id) - sprintCount(b.id) || Math.random() - 0.5)[0].id
+    }
+    session = { kind: 'sprint', storyId, stopId: null, title: 'Okuma Sprinti' }
+    screen = 'play'
+  }
+  function startBoss(r) {
+    session = { kind: 'boss', region: r, stopId: null, title: r.name }
+    screen = 'play'
+  }
   function pickGame(what) {
     gamesOpen = false
     if (what === 'match') return startQuick()
+    if (what === 'sprint') return startSprint()
     if (what === 'errors') {
       session = { kind: 'errors', stopId: null, items: pickErrors(hatalar, 8), title: 'Sık yapılan hatalar' }
     } else {
@@ -83,6 +101,37 @@
     if (!words.length) return
     session = { kind: 'cards', stopId: null, words, title: 'Tekrar' }
     screen = 'play'
+  }
+  function goalJustDone(before) {
+    return before < game.dailyGoal && todayXp() >= game.dailyGoal
+  }
+  function doneSprint(stats) {
+    const before = todayXp()
+    const r = finishSprint(stats)
+    const diff = r.prev ? stats.wpm - r.prev.wpm : null
+    result = {
+      xp: r.xp, gold: r.gold,
+      heading: r.record ? 'Yeni okuma rekoru!' : 'Sprint tamam!',
+      title: `Okuma Sprinti · ${stats.score}/3 doğru`,
+      stat: { value: stats.wpm, label: 'kelime/dk' },
+      note: !r.valid ? 'Bu hızda okumak mümkün değil; metni gerçekten okumadan geçtin gibi görünüyor. Bu deneme rekora sayılmadı.'
+        : `Anlayarak okuma hızın ${r.eff} k/dk (hız × doğru oranı).` + (diff !== null ? ` Bu hikâyede geçen sefere göre ${diff >= 0 ? '+' : ''}${diff} k/dk.` : '') + (stats.score < 2 ? ' Biraz yavaşlayıp anlamaya odaklan.' : ''),
+      goalDone: goalJustDone(before),
+    }
+    screen = 'result'
+  }
+  function doneBoss(stats) {
+    const before = todayXp()
+    const r = finishBoss(stats)
+    result = {
+      xp: r.xp, gold: r.gold,
+      heading: stats.won ? (r.first ? '🏆 Bölge fethedildi!' : 'Yine kazandın!') : 'Canavar bu sefer kazandı',
+      title: `Bölge Finali · ${session.title}`,
+      stat: { value: `${stats.correct}/${stats.total}`, label: 'isabet' },
+      note: stats.won ? (r.first ? 'Kupan Profil’e eklendi. +100 altın!' : `${stats.hearts} canla bitirdin.`) : 'Takıldığın kelimeler "Tekrar zamanı"na eklendi. Onları çalışıp tekrar dene!',
+      goalDone: goalJustDone(before),
+    }
+    screen = 'result'
   }
   function doneMatch(stats) {
     const before = todayXp()
@@ -122,10 +171,10 @@
 {#if screen === 'tabs'}
   <div class="shell" style:background={t.bg}>
     {#if tab === 'map'}
-      <CampusMap {t} {ri} onRegion={(n) => (ri = n)} onStart={tapStop} onReview={startReview} onQuick={() => (gamesOpen = true)} onToggleTheme={() => setDark(!game.dark)} />
+      <CampusMap {t} {ri} onBoss={startBoss} onRegion={(n) => (ri = n)} onStart={tapStop} onReview={startReview} onQuick={() => (gamesOpen = true)} onToggleTheme={() => setDark(!game.dark)} />
     {:else if tab === 'stories'}
       {#key storyId}
-        <Stories {t} initial={storyId} />
+        <Stories {t} initial={storyId} onSprint={(id) => startSprint(id)} />
       {/key}
     {:else if tab === 'album'}
       <Album {t} />
@@ -134,11 +183,15 @@
     {/if}
     <Nav {t} {tab} onNav={nav} />
   </div>
-  <StopSheet {t} stop={sheetStop} onPick={pick} onClose={() => (sheetStop = null)} />
+  <StopSheet {t} stop={sheetStop} bossReady={!!sheetStop?.final && regionDone(regions[ri])} onPick={pick} onClose={() => (sheetStop = null)} />
   <GamesSheet {t} open={gamesOpen} onPick={pickGame} onClose={() => (gamesOpen = false)} />
 {:else if screen === 'play'}
   {#key session}
-    {#if session.kind === 'errors'}
+    {#if session.kind === 'sprint'}
+      <ReadingSprint {t} storyId={session.storyId} onExit={() => (screen = 'tabs')} onDone={doneSprint} />
+    {:else if session.kind === 'boss'}
+      <BossBattle {t} region={session.region} onExit={() => (screen = 'tabs')} onDone={doneBoss} />
+    {:else if session.kind === 'errors'}
       <ErrorHunt {t} items={session.items} onExit={() => (screen = 'tabs')} onDone={done} />
     {:else if session.kind === 'listen'}
       <ListenCatch {t} pool={session.pool} title={session.title} mode={session.mode} onExit={() => (screen = 'tabs')} onDone={done} />

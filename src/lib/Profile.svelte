@@ -22,6 +22,9 @@
   const DAILY = [30, 50, 100, 150]
   function setDaily(g) { game.dailyGoal = g; save() }
 
+  // kupalar ve rekorlar
+  let bestWpm = $derived(Math.max(0, ...Object.values(game.sprints).flat().filter(x => x.score >= 2).map(x => x.wpm)))
+
   // seri koruyucu
   let shopMsg = $state('')
   function buy() {
@@ -106,6 +109,21 @@
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{game.doneStops.length}/{allStops.length}</b><span style:color={t.muted}>durak</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{stories}</b><span style:color={t.muted}>hikâye</span></div>
   </div>
+
+  <section style:background={t.surface} style:border-color={t.border}>
+    <div class="sh">Kupalar ve rekorlar</div>
+    <div class="trophies">
+      {#each regions as r}
+        <div class="tr" class:got={game.bossWins[r.id]} style:background={t.bg} style:border-color={game.bossWins[r.id] ? '#F2C94C' : t.border}>
+          <span class="ti">{game.bossWins[r.id] ? '🏆' : '🔒'}</span>
+          <span class="tn">{r.name}</span>
+        </div>
+      {/each}
+    </div>
+    <div class="sd" style:color={t.muted}>
+      Okuma rekoru: {bestWpm ? `${bestWpm} kelime/dk (en az 2/3 doğruyla)` : 'henüz yok'} · Eşleştirme rekoru: {game.matchBest} çift
+    </div>
+  </section>
 
   <section style:background={t.surface} style:border-color={t.border}>
     <div class="sh">Günlük hedef</div>
@@ -216,6 +234,11 @@
   .b{flex:1;height:46px;border:2px solid transparent;border-radius:14px;font-weight:800;font-size:14px}
   .primary{background:#FF7A45;color:#14182B}
   .msg{font-size:13px;font-weight:700;margin-top:8px}
+  .trophies{display:flex;gap:8px;margin:10px 0 8px}
+  .tr{flex:1;border:2px solid;border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.6}
+  .tr.got{opacity:1}
+  .ti{font-size:24px}
+  .tn{font-size:12px;font-weight:800}
   .buy{flex-shrink:0;height:40px;padding:0 18px;border:none;border-radius:12px;background:#F2C94C;color:#14182B;font-weight:800}
   .buy:disabled{opacity:.45;cursor:default}
   .setup{margin-top:10px;border:2px dashed;border-radius:12px;padding:8px 10px;font-size:13px}
