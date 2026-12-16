@@ -83,5 +83,46 @@ export const sprintSorular = {
     { tip: 'cikarim', q: 'What helped Elif feel confident on stage?', o: ['Seeing her friends in the audience', 'Reading every word from her notes', 'Knowing there would be no questions', 'A very small audience'] },
     { tip: 'kelime', q: 'The word "evidence" is closest in meaning to…', o: ['facts that show something is true', 'a personal opinion', 'a difficult question', 'a kind of chart'] },
   ],
+  // ---- Liman (B2) ----
+  rihtim: [
+    { tip: 'ana', q: 'What is the passage mainly about?', o: ['Elif\'s first impressions on the first day of her internship at the port', 'How container ships are built', 'Elif\'s journey from Sakarya to Porto', 'A fishing trip with Rui'] },
+    { tip: 'cikarim', q: 'What can we infer about Elif\'s feelings at the end?', o: ['She already feels connected to the place', 'She wants to go back to Sakarya', 'She is afraid of the big ships', 'She is disappointed with the job'] },
+    { tip: 'kelime', q: 'The word "glimpse" is closest in meaning to…', o: ['a quick look', 'a long walk', 'a loud noise', 'a strong wind'] },
+  ],
+  ofis: [
+    { tip: 'ana', q: 'What is the main idea of the passage?', o: ['Elif learns how the office works and helps solve a problem', 'Elif makes a serious mistake that costs money', 'The company buys a new tracking system', 'Rui leaves the company'] },
+    { tip: 'cikarim', q: 'Why couldn\'t the deadline be changed?', o: ['The ship was going to leave early the next morning', 'The client refused to wait', 'The warehouse was closing', 'Rui was going on holiday'] },
+    { tip: 'kelime', q: 'In the text, "handles" is closest in meaning to…', o: ['deals with', 'holds in the hand', 'refuses', 'opens'] },
+  ],
+  balik: [
+    { tip: 'ana', q: 'What is the main point of the story?', o: ['Elif learns a local custom at the market and receives kindness', 'Elif finds the cheapest fish in Porto', 'Sofia teaches Elif to cook sardines', 'The fish auction is cancelled'] },
+    { tip: 'cikarim', q: 'Why did the vendor stop smiling at first?', o: ['Haggling is not usual in that market', 'Elif had no money', 'The fish was already sold', 'Elif spoke Turkish to her'] },
+    { tip: 'kelime', q: 'The word "generous" is closest in meaning to…', o: ['happy to give more than expected', 'very strict', 'easily annoyed', 'extremely busy'] },
+  ],
+  feribot: [
+    { tip: 'ana', q: 'What is the passage mainly about?', o: ['A windy ferry trip across the river with colleagues', 'Why ferries are cancelled in winter', 'A dinner that was cancelled because of rain', 'The history of the Douro wine cellars'] },
+    { tip: 'cikarim', q: 'What does Rui suggest about the crossing in January?', o: ['It is much less pleasant', 'It is cheaper', 'It is not possible at all', 'It is faster'] },
+    { tip: 'kelime', q: 'In the text, "rough" water is…', o: ['water with big waves', 'very cold water', 'very deep water', 'dirty water'] },
+  ],
+  fener: [
+    { tip: 'ana', q: 'What is the main idea of the passage?', o: ['A guide tells the story of a shipwreck and a local legend', 'A lighthouse keeper builds a new tower', 'Elif gets lost in the fog', 'Fishermen protest against the lighthouse'] },
+    { tip: 'cikarim', q: 'Why did Elif "gradually stop laughing"?', o: ['The cold, remote place made the legend feel more real', 'She remembered something sad', 'The guide got angry with her', 'She felt seasick'] },
+    { tip: 'kelime', q: 'The word "abandon" is closest in meaning to…', o: ['leave behind', 'repair', 'search', 'steer'] },
+  ],
+  tersane: [
+    { tip: 'ana', q: 'What is the main point of the passage?', o: ['Ships are kept alive through constant repair, which raises a philosophical question', 'Shipyards are dangerous places to work', 'Tiago wants to become an engineer', 'The company is building a brand-new ship'] },
+    { tip: 'cikarim', q: 'Why does Tiago say people check the welder\'s work first?', o: ['Because he is highly skilled and respected', 'Because he often makes mistakes', 'Because he is the newest worker', 'Because he is Ana\'s father'] },
+    { tip: 'kelime', q: 'The word "durable" is closest in meaning to…', o: ['able to last a long time', 'easy to move', 'very expensive', 'recently built'] },
+  ],
+  gumruk: [
+    { tip: 'ana', q: 'What is the passage mainly about?', o: ['Elif and Rui deal with a container stopped by customs', 'A man is arrested for smuggling phones', 'Elif applies for a work permit', 'The company changes its electronics supplier'] },
+    { tip: 'cikarim', q: 'What does Elif\'s answer to her mother suggest?', o: ['She learned how much power customs officers have', 'She had a boring day', 'She argued with the officer', 'She wants to work in customs'] },
+    { tip: 'kelime', q: 'In the text, "comply with" means…', o: ['follow (a rule)', 'complain about', 'change', 'avoid'] },
+  ],
+  veda: [
+    { tip: 'ana', q: 'What is the main idea of the passage?', o: ['Elif says goodbye to Porto, grateful and a little sad', 'Elif decides to stay in Porto forever', 'Elif\'s colleagues are angry that she is leaving', 'Elif regrets coming to Porto'] },
+    { tip: 'cikarim', q: 'What does Rui\'s joke about the cork show?', o: ['He still remembers and values her help on the first day', 'He is still angry about her mistake', 'The company lost a lot of money', 'He wants her to work in exports'] },
+    { tip: 'kelime', q: 'The word "bittersweet" describes a feeling that is…', o: ['happy and sad at the same time', 'completely painful', 'very exciting', 'calm and boring'] },
+  ],
 }
 export const TIP_AD = { ana: 'Ana fikir', cikarim: 'Çıkarım', kelime: 'Bağlamda anlam' }

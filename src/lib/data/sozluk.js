@@ -65,13 +65,14 @@ export const sozluk = {
   year: 'yıl', yes: 'evet', yet: 'henüz (olumsuzda)', you: 'sen, siz', your: 'senin, sizin',
 }
 import { sozlukSehir } from './sozluk-sehir.js'
+import { sozlukLiman } from './sozluk-liman.js'
 
 // Önce o bölgenin sözlüğüne bakar (aynı kelime farklı hikâyede farklı anlamda olabilir)
-const BY_REGION = { sehir: sozlukSehir }
+const BY_REGION = { sehir: sozlukSehir, liman: sozlukLiman }
 export function gloss(word, regionId) {
-  return BY_REGION[regionId]?.[word] ?? sozluk[word] ?? sozlukSehir[word]
+  return BY_REGION[regionId]?.[word] ?? sozluk[word] ?? sozlukSehir[word] ?? sozlukLiman[word]
 }
 
 export const isimler = new Set(['elif', "elif's", 'can', 'deniz', 'zeynep', 'b',
   'marta', 'luca', 'costa', 'porto', "porto's", 'lisbon', 'istanbul', 'milan', 'madrid', 'portugal',
-  'são', 'bento', 'bolhão'])
+  'são', 'bento', 'bolhão', 'rui', 'sofia', 'ana', 'tiago', 'sakarya'])

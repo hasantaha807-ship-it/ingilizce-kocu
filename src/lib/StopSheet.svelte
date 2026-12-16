@@ -1,6 +1,7 @@
 <script>
   import { allStories as stories } from './data/regions.js'
   import { game } from './game.svelte.js'
+  import { dersler } from './data/dilbilgisi.js'
   let { t, stop, bossReady = false, onPick, onClose } = $props()
 </script>
 
@@ -16,6 +17,12 @@
       <button class="act boss" style:background={t.bg} style:border-color="#F2C94C" onclick={() => onPick('boss')}>
         <span class="ic" style:background="#F2C94C">👑</span>
         <span class="tx"><b>Bölge Finali</b><small style:color={t.muted}>3 can, 15 karışık soru · kazanınca kupa</small></span>
+      </button>
+    {/if}
+    {#if dersler[stop.id]}
+      <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('grammar')}>
+        <span class="ic" style:background="#7C6BD6">📐</span>
+        <span class="tx"><b>Dilbilgisi: {dersler[stop.id].title}</b><small style:color={t.muted}>{game.grammar[stop.id] ? `En iyi ${game.grammar[stop.id].best}/${game.grammar[stop.id].total} · tekrar çalış` : 'Henüz çalışılmadı'}</small></span>
       </button>
     {/if}
     <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('gap')}>
@@ -43,7 +50,7 @@
 
 <style>
   .scrim{position:fixed;inset:0;background:rgba(5,8,20,.5);border:none;z-index:20;cursor:default}
-  .sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:430px;border:2px solid;border-bottom:none;border-radius:24px 24px 0 0;padding:10px 18px max(20px, env(safe-area-inset-bottom));z-index:21;animation:up .25s ease-out}
+  .sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:430px;border:2px solid;border-bottom:none;border-radius:24px 24px 0 0;padding:10px 18px max(20px, env(safe-area-inset-bottom));z-index:21;animation:up .25s ease-out;max-height:88dvh;overflow-y:auto}
   @keyframes up{from{transform:translate(-50%,40%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
   .grab{width:44px;height:5px;border-radius:3px;margin:0 auto 12px}
   .k{font-size:12px;font-weight:800;letter-spacing:.08em}

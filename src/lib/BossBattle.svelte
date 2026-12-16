@@ -4,15 +4,16 @@
   import { speak, stopSpeaking } from './speak.js'
   import { shuffle } from './sentences.js'
   import Fox from './Fox.svelte'
+  import { dersler } from './data/dilbilgisi.js'
 
   let { t, region, onExit, onDone } = $props()
 
   const N = 15
   const HEARTS = 3
-  const TIME = { en2tr: 10, tr2en: 10, cloze: 14, listen: 12 }
-  const COLORS = { kampus: ['#7C6BD6', '#5A4BB0'], sehir: ['#2BA39A', '#1D7A73'] }
+  const TIME = { en2tr: 10, tr2en: 10, cloze: 14, listen: 12, gram: 18 }
+  const COLORS = { kampus: ['#7C6BD6', '#5A4BB0'], sehir: ['#2BA39A', '#1D7A73'], liman: ['#2F6FB5', '#1C4A80'] }
   const [body, dark] = COLORS[region.id] ?? COLORS.kampus
-  const NAMES = { kampus: 'Final Sınavı Canavarı', sehir: 'Bürokrasi Ejderhası' }
+  const NAMES = { kampus: 'Final Sınavı Canavarı', sehir: 'Bürokrasi Ejderhası', liman: 'Dilbilgisi Krakeni' }
 
   // ---- soruları hazırla ----
   const all = region.stops.flatMap(s => s.words)
@@ -28,7 +29,10 @@
   }
   function build() {
     const types = ['en2tr', 'tr2en', 'cloze', 'listen']
-    return shuffle(all).slice(0, N).map((w, i) => {
+    // Dilbilgisi bölgesinde 15 sorunun 5'i dilbilgisi
+    const gramPool = region.stops.flatMap(s => dersler[s.id]?.items ?? [])
+    const G = gramPool.length ? 5 : 0
+    const wordQs = shuffle(all).slice(0, N - G).map((w, i) => {
       let type = types[i % 4]
       let gap = null
       if (type === 'cloze') {
@@ -38,7 +42,11 @@
       const key = type === 'en2tr' ? 'tr' : 'w'
       const opts = shuffle([w, ...distractors(w, key)]).map(x => ({ label: x[key], ok: x.w === w.w }))
       return { w, type, gap, opts }
-    }).sort(() => Math.random() - 0.5)
+    })
+    const gramQs = shuffle(gramPool).slice(0, G).map(it => ({
+      w: null, type: 'gram', it, opts: shuffle(it.o.map((x, k) => ({ label: x, ok: k === 0 }))),
+    }))
+    return shuffle([...wordQs, ...gramQs])
   }
   const qs = build()
 
@@ -85,8 +93,7 @@
       gloat = true
       taunt = (k === 'time' ? TAUNT_TIME : TAUNT)[Math.floor(Math.random() * (k === 'time' ? TAUNT_TIME : TAUNT).length)]
       setTimeout(() => (gloat = false), 1400)
-      rate(q.w.w, 0)   // takıldığın kelime tekrar listesine girer
-      save()
+      if (q.w) { rate(q.w.w, 0); save() }   // takıldığın kelime tekrar listesine girer
     }
     setTimeout(next, ok ? 700 : 1500)
   }
@@ -105,7 +112,7 @@
 
   const TAUNT = ['Hah! 😈', 'Bilemedin!', 'Hehehe!', 'Çalış biraz!', 'Bu kolaydı!', 'Muhahaha!']
   const TAUNT_TIME = ['Tık tak! ⏰', 'Çok yavaşsın!', 'Süre bitti, hehe!']
-  const PROMPT = { en2tr: 'Türkçesi hangisi?', tr2en: 'İngilizcesi hangisi?', cloze: 'Boşluğa hangisi gelir?', listen: 'Duyduğun kelime hangisi?' }
+  const PROMPT = { en2tr: 'Türkçesi hangisi?', tr2en: 'İngilizcesi hangisi?', cloze: 'Boşluğa hangisi gelir?', listen: 'Duyduğun kelime hangisi?', gram: 'Dilbilgisi: boşluğa hangisi gelir?' }
 </script>
 
 <div class="screen" style:background={t.bg} style:color={t.ink}>
@@ -124,7 +131,13 @@
       {#if gloat}<div class="bubble" style:background={t.surface} style:border-color={body} style:color={t.ink}>{taunt}</div>{/if}
       <svg width="150" height="130" viewBox="0 0 150 130" aria-hidden="true">
         <ellipse cx="75" cy="124" rx="50" ry="6" fill="#000" opacity=".25"/>
-        <path d="M38 40 L28 8 L54 30 Z" fill={dark}/><path d="M112 40 L122 8 L96 30 Z" fill={dark}/>
+        {#if region.id === 'liman'}
+          <!-- kraken dokunaçları -->
+          <path d="M34 100 Q8 108 6 126 Q16 112 34 116 Z M50 112 Q40 126 46 130 Q52 122 62 118 Z M100 112 Q110 126 104 130 Q98 122 88 118 Z M116 100 Q142 108 144 126 Q134 112 116 116 Z" fill={dark}/>
+          {#each [[14,118],[24,113],[136,118],[126,113]] as [cx, cy]}<circle {cx} {cy} r="2" fill={body}/>{/each}
+        {:else}
+          <path d="M38 40 L28 8 L54 30 Z" fill={dark}/><path d="M112 40 L122 8 L96 30 Z" fill={dark}/>
+        {/if}
         <path d="M20 80 Q20 26 75 26 Q130 26 130 80 Q130 122 75 122 Q20 122 20 80 Z" fill={body}/>
         <path d="M30 96 Q75 118 120 96 Q112 116 75 118 Q38 116 30 96 Z" fill={dark} opacity=".5"/>
         {#if gloat}
@@ -152,7 +165,7 @@
   {#if phase === 'intro'}
     <div class="intro">
       <h1 class="display">{region.name} finali</h1>
-      <p style:color={t.muted}>Bölgenin 80 kelimesinden karışık {N} soru: anlam, boşluk ve dinleme. Her soru için süren kısıtlı. <b>3 canın</b> var; her doğru cevap canavara bir darbe.</p>
+      <p style:color={t.muted}>Bölgenin 80 kelimesinden karışık {N} soru: anlam, boşluk ve dinleme{region.grammarRegion ? ', üstelik 5 dilbilgisi sorusu' : ''}. Her soru için süren kısıtlı. <b>3 canın</b> var; her doğru cevap canavara bir darbe.</p>
       <button class="btn main" onclick={begin}>Savaşa başla ⚔️</button>
     </div>
   {:else}
@@ -164,6 +177,10 @@
         <button class="spk" style:background={t.pillC} onclick={() => speak(q.w.w, 0.95)} aria-label="Dinle">🔊</button>
       {:else if q.type === 'tr2en'}
         <span class="big display">{q.w.tr}</span>
+      {:else if q.type === 'gram'}
+        {@const segs = q.it.q.split('___')}
+        {@const fills = q.it.o[0].split(' / ')}
+        <span class="sent">{#each segs as seg, k}{seg}{#if k < segs.length - 1}<b class="blank" style:border-color={t.accentText}>{picked !== null ? fills[k] : '_____'}</b>{/if}{/each}</span>
       {:else if q.type === 'cloze'}
         <span class="sent">{q.w.ex.slice(0, q.gap.start)}<b class="blank" style:border-color={t.accentText}>{picked !== null ? q.gap.answer : '_____'}</b>{q.w.ex.slice(q.gap.end)}</span>
       {:else}

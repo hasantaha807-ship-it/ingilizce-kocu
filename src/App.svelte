@@ -1,6 +1,6 @@
 <script>
   import { regions } from './lib/data/regions.js'
-  import { game, setDark, dueWords, finishSession, finishMatch, finishSprint, finishBoss, activeRegionIndex, todayXp, pickErrors, sprintCount, regionDone } from './lib/game.svelte.js'
+  import { game, setDark, dueWords, finishSession, finishMatch, finishSprint, finishBoss, finishGrammar, activeRegionIndex, todayXp, pickErrors, sprintCount, regionDone } from './lib/game.svelte.js'
   import { allWords } from './lib/data/regions.js'
   import { light, night } from './lib/theme.js'
   import CampusMap from './lib/Map.svelte'
@@ -14,6 +14,8 @@
   import BossBattle from './lib/BossBattle.svelte'
   import Puzzle from './lib/Puzzle.svelte'
   import LevelTest from './lib/LevelTest.svelte'
+  import GrammarLesson from './lib/GrammarLesson.svelte'
+  import { dersler } from './lib/data/dilbilgisi.js'
   import { hatalar } from './lib/data/hatalar.js'
   import { sentencePool } from './lib/sentences.js'
   import Result from './lib/Result.svelte'
@@ -47,7 +49,8 @@
   function tapStop(i) {
     const s = regions[ri].stops[i]
     if (game.doneStops.includes(s.id)) sheetStop = s
-    else play('cards', s)   // yeni durak: önce kelimeleri kartlarla öğren
+    else if (dersler[s.id] && !game.grammar[s.id]) play('grammar', s)   // Liman: önce dilbilgisi dersi
+    else play('cards', s)   // yeni durak: kelimeleri kartlarla öğren
   }
   function pick(what) {
     const s = sheetStop
@@ -128,6 +131,20 @@
     }
     screen = 'result'
   }
+  function doneGrammar(stats) {
+    const before = todayXp()
+    const wasNew = !game.doneStops.includes(stats.stopId)
+    const r = finishGrammar(stats)
+    result = {
+      xp: r.xp, gold: r.gold,
+      heading: stats.correct === stats.total ? 'Kusursuz!' : 'Ders tamam!',
+      title: `Dilbilgisi · ${session.title}`,
+      stat: { value: `${stats.correct}/${stats.total}`, label: 'ilk denemede' },
+      note: wasNew ? 'Şimdi bu durağın 10 kelimesine geç: haritada durağa tekrar dokun. Hikâyede bu dilbilgisi konusunu bolca göreceksin.' : 'Konuyu dilediğin zaman durak menüsünden tekrar çalışabilirsin.',
+      goalDone: goalJustDone(before),
+    }
+    screen = 'result'
+  }
   function doneBoss(stats) {
     const before = todayXp()
     const r = finishBoss(stats)
@@ -195,7 +212,9 @@
   <GamesSheet {t} open={gamesOpen} onPick={pickGame} onClose={() => (gamesOpen = false)} />
 {:else if screen === 'play'}
   {#key session}
-    {#if session.kind === 'level'}
+    {#if session.kind === 'grammar'}
+      <GrammarLesson {t} stopId={session.stopId} title={session.title} onExit={() => (screen = 'tabs')} onDone={doneGrammar} />
+    {:else if session.kind === 'level'}
       <LevelTest {t} onExit={() => { screen = 'tabs' }} />
     {:else if session.kind === 'puzzle'}
       <Puzzle {t} onExit={() => (screen = 'tabs')} />

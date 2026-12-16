@@ -42,6 +42,7 @@ function fresh() {
     sprints: {},          // Okuma Sprinti: hikâye id → [{ wpm, score, at }] (son 5)
     bossWins: {},         // Bölge Finali: bölge id → { wins, best, at }
     puzzle: { day: 0, guesses: [], hint: false, done: false, won: false },   // Günün Bulmacası
+    grammar: {},          // Dilbilgisi dersleri: durak id → { best, last, at }
     levelTests: [],       // Seviye testi: [{ at, skills: { vocab, grammar, reading, listening }, overall }]
     puzzleStats: { played: 0, won: 0, streak: 0, best: 0, last: 0, dist: [0, 0, 0, 0, 0, 0] },
   }
@@ -294,6 +295,20 @@ export function puzzleGuess(guess, answer) {
   game.gold += gold
   save()
   return { xp, gold, won, n }
+}
+
+// ---- Dilbilgisi dersi (Liman) ----
+export function finishGrammar({ stopId, correct, total, seconds }) {
+  if (game.week.start !== weekStart()) game.week = { start: weekStart(), seconds: 0 }
+  game.week.seconds += seconds
+  const prev = game.grammar[stopId]
+  game.grammar[stopId] = { best: Math.max(prev?.best ?? 0, correct), last: correct, total, at: Date.now() }
+  const xp = correct * 10 + 10
+  const gold = prev ? 2 : 10
+  addXp(xp)
+  game.gold += gold
+  save()
+  return { xp, gold, first: !prev }
 }
 
 // ---- Seviye testi ----

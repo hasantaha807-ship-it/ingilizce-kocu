@@ -19,7 +19,7 @@ export const region = {
     'C 252 280, 140 260, 140 200',
     'C 140 140, 180 60, 180 0',
   ],
-  next: 'Liman (yakında)',
+  next: 'Liman',
   stops: [
     {
       id: 'istasyon', name: 'Gar', x: 215, y: 990,

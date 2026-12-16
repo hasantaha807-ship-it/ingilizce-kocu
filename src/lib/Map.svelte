@@ -5,10 +5,11 @@
   import Fox from './Fox.svelte'
   import KampusDeco from './KampusDeco.svelte'
   import SehirDeco from './SehirDeco.svelte'
+  import LimanDeco from './LimanDeco.svelte'
 
   let { t, ri, onRegion, onStart, onReview, onQuick, onToggleTheme, onBoss } = $props()
 
-  const DECO = { kampus: KampusDeco, sehir: SehirDeco }
+  const DECO = { kampus: KampusDeco, sehir: SehirDeco, liman: LimanDeco }
 
   let region = $derived(regions[ri])
   let Deco = $derived(DECO[region.id])
