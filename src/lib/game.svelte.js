@@ -41,6 +41,8 @@ function fresh() {
     errBox: {},           // Hata Avı: id → { box, due }
     sprints: {},          // Okuma Sprinti: hikâye id → [{ wpm, score, at }] (son 5)
     bossWins: {},         // Bölge Finali: bölge id → { wins, best, at }
+    puzzle: { day: 0, guesses: [], hint: false, done: false, won: false },   // Günün Bulmacası
+    puzzleStats: { played: 0, won: 0, streak: 0, best: 0, last: 0, dist: [0, 0, 0, 0, 0, 0] },
   }
 }
 
@@ -252,6 +254,45 @@ export function finishMatch({ matched, seconds }) {
   game.gold += gold
   save()
   return { xp, gold, record, best: game.matchBest }
+}
+
+// ---- Günün Bulmacası ----
+export function puzzleToday() {
+  if (game.puzzle.day !== today()) game.puzzle = { day: today(), guesses: [], hint: false, done: false, won: false }
+  return game.puzzle
+}
+export function puzzleDoneToday() {
+  return game.puzzle.day === today() && game.puzzle.done
+}
+export function puzzleHint() {
+  puzzleToday().hint = true
+  save()
+}
+// Bir tahmin ekler; bulmaca bittiyse ödülü verir ve döndürür
+export function puzzleGuess(guess, answer) {
+  const p = puzzleToday()
+  if (p.done || p.guesses.length >= 6) return null
+  p.guesses.push(guess)
+  const won = guess === answer
+  if (!won && p.guesses.length < 6) { save(); return null }
+  p.done = true
+  p.won = won
+  const st = game.puzzleStats
+  const n = p.guesses.length
+  st.played++
+  if (won) {
+    st.won++
+    st.dist[n - 1]++
+    st.streak = dayDiff(today(), st.last) === 1 ? st.streak + 1 : 1
+    st.best = Math.max(st.best, st.streak)
+  } else st.streak = 0
+  st.last = today()
+  const xp = won ? 20 + (7 - n) * 5 : 5
+  const gold = won ? (p.hint ? 5 : 10 + (7 - n) * 2) : 0
+  addXp(xp)
+  game.gold += gold
+  save()
+  return { xp, gold, won, n }
 }
 
 export function exportJson() {

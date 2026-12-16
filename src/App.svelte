@@ -12,6 +12,7 @@
   import GamesSheet from './lib/GamesSheet.svelte'
   import ReadingSprint from './lib/ReadingSprint.svelte'
   import BossBattle from './lib/BossBattle.svelte'
+  import Puzzle from './lib/Puzzle.svelte'
   import { hatalar } from './lib/data/hatalar.js'
   import { sentencePool } from './lib/sentences.js'
   import Result from './lib/Result.svelte'
@@ -81,6 +82,7 @@
     gamesOpen = false
     if (what === 'match') return startQuick()
     if (what === 'sprint') return startSprint()
+    if (what === 'puzzle') { session = { kind: 'puzzle', stopId: null, title: 'Günün Bulmacası' }; screen = 'play'; return }
     if (what === 'errors') {
       session = { kind: 'errors', stopId: null, items: pickErrors(hatalar, 8), title: 'Sık yapılan hatalar' }
     } else {
@@ -187,7 +189,9 @@
   <GamesSheet {t} open={gamesOpen} onPick={pickGame} onClose={() => (gamesOpen = false)} />
 {:else if screen === 'play'}
   {#key session}
-    {#if session.kind === 'sprint'}
+    {#if session.kind === 'puzzle'}
+      <Puzzle {t} onExit={() => (screen = 'tabs')} />
+    {:else if session.kind === 'sprint'}
       <ReadingSprint {t} storyId={session.storyId} onExit={() => (screen = 'tabs')} onDone={doneSprint} />
     {:else if session.kind === 'boss'}
       <BossBattle {t} region={session.region} onExit={() => (screen = 'tabs')} onDone={doneBoss} />

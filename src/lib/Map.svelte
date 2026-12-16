@@ -1,7 +1,7 @@
 <script>
   import { fly } from 'svelte/transition'
   import { regions } from './data/regions.js'
-  import { game, stopState, currentIndex, dueWords, regionUnlocked, regionDone, streakNow, todayXp, chestReady, openChest, today } from './game.svelte.js'
+  import { game, stopState, currentIndex, dueWords, regionUnlocked, regionDone, streakNow, todayXp, chestReady, openChest, today, puzzleDoneToday } from './game.svelte.js'
   import Fox from './Fox.svelte'
   import KampusDeco from './KampusDeco.svelte'
   import SehirDeco from './SehirDeco.svelte'
@@ -198,7 +198,8 @@
       </button>
       <button class="quick" onclick={onQuick} aria-label="Oyunlar">
         <span class="qicon">⚡</span>
-        <span class="qtxt">Oyunlar<small>hızlı tur</small></span>
+        <span class="qtxt">Oyunlar<small>{puzzleDoneToday() ? 'hızlı tur' : '🧩 bulmaca'}</small></span>
+        {#if !puzzleDoneToday()}<span class="qdot"></span>{/if}
       </button>
     </div>
   </div>
@@ -250,6 +251,8 @@
   .chestbtn{border:none;border-radius:999px;background:#F2C94C;color:#14182B;font-weight:800;font-size:13px;padding:5px 12px;animation:bob 1.6s ease-in-out infinite}
   .row2{display:flex;gap:8px}
   .quick{flex-shrink:0;width:104px;border:none;border-radius:18px;background:#2F80ED;color:#FFFFFF;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 0 #1D5FC0}
+  .quick{position:relative}
+  .qdot{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:#EB5757;border:2px solid #2F80ED}
   .quick:active{transform:translateY(3px)}
   .qicon{font-size:22px}
   .qtxt{display:flex;flex-direction:column;font-weight:800;font-size:14px;line-height:1.1;text-align:left}

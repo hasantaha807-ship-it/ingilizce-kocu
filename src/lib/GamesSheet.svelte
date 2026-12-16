@@ -1,6 +1,6 @@
 <script>
   import { hatalar } from './data/hatalar.js'
-  import { game, errorStats } from './game.svelte.js'
+  import { game, errorStats, puzzleDoneToday } from './game.svelte.js'
   let { t, open, onPick, onClose } = $props()
   let es = $derived(errorStats(hatalar))
 </script>
@@ -13,6 +13,11 @@
     <div class="name display">Ne oynayalım?</div>
     <div class="sub" style:color={t.muted}>Hepsi öğrendiğin kelime ve cümlelerle oynanır, günlük hedefine sayılır.</div>
 
+    <button class="act" style:background={t.bg} style:border-color={puzzleDoneToday() ? t.border : '#F2C94C'} onclick={() => onPick('puzzle')}>
+      <span class="ic" style:background="#E2B93B">🧩</span>
+      <span class="tx"><b>Günün Bulmacası</b><small style:color={t.muted}>{puzzleDoneToday() ? `Bugün çözüldü ✓ · seri ${game.puzzleStats.streak}` : '5 harfli kelimeyi 6 denemede bul · yeni!'}</small></span>
+      {#if !puzzleDoneToday()}<span class="dot"></span>{/if}
+    </button>
     <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('match')}>
       <span class="ic" style:background="#2F80ED">⚡</span>
       <span class="tx"><b>Eşleştirme Yarışı</b><small style:color={t.muted}>60 saniye · rekorun {game.matchBest} çift</small></span>
@@ -38,15 +43,16 @@
 
 <style>
   .scrim{position:fixed;inset:0;background:rgba(5,8,20,.5);border:none;z-index:20;cursor:default}
-  .sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:430px;border:2px solid;border-bottom:none;border-radius:24px 24px 0 0;padding:10px 18px max(20px, env(safe-area-inset-bottom));z-index:21;animation:up .25s ease-out}
+  .sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:430px;border:2px solid;border-bottom:none;border-radius:24px 24px 0 0;padding:10px 18px max(20px, env(safe-area-inset-bottom));z-index:21;animation:up .25s ease-out;max-height:88dvh;overflow-y:auto}
   @keyframes up{from{transform:translate(-50%,40%);opacity:0}to{transform:translate(-50%,0);opacity:1}}
   .grab{width:44px;height:5px;border-radius:3px;margin:0 auto 12px}
   .k{font-size:12px;font-weight:800;letter-spacing:.08em}
   .name{font-size:28px;font-weight:800;line-height:1.1}
   .sub{font-size:13px;margin-bottom:12px}
-  .act{width:100%;display:flex;align-items:center;gap:12px;border:2px solid;border-radius:16px;padding:12px;margin-bottom:8px;text-align:left}
+  .act{width:100%;display:flex;align-items:center;gap:12px;border:2px solid;border-radius:16px;padding:10px 12px;margin-bottom:7px;text-align:left}
   .ic{width:42px;height:42px;border-radius:12px;color:#FFFFFF;font-weight:800;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-  .tx{display:flex;flex-direction:column}
+  .tx{display:flex;flex-direction:column;flex:1}
+  .dot{width:10px;height:10px;border-radius:50%;background:#EB5757;flex-shrink:0}
   .tx b{font-size:15px}
   .tx small{font-size:13px}
 </style>
