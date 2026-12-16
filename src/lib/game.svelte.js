@@ -42,6 +42,7 @@ function fresh() {
     sprints: {},          // Okuma Sprinti: hikâye id → [{ wpm, score, at }] (son 5)
     bossWins: {},         // Bölge Finali: bölge id → { wins, best, at }
     puzzle: { day: 0, guesses: [], hint: false, done: false, won: false },   // Günün Bulmacası
+    levelTests: [],       // Seviye testi: [{ at, skills: { vocab, grammar, reading, listening }, overall }]
     puzzleStats: { played: 0, won: 0, streak: 0, best: 0, last: 0, dist: [0, 0, 0, 0, 0, 0] },
   }
 }
@@ -293,6 +294,20 @@ export function puzzleGuess(guess, answer) {
   game.gold += gold
   save()
   return { xp, gold, won, n }
+}
+
+// ---- Seviye testi ----
+export function finishLevelTest(skills) {
+  const vals = Object.values(skills)
+  const overall = vals.reduce((a, b) => a + b, 0) / vals.length
+  const first = game.levelTests.length === 0
+  game.levelTests.push({ at: Date.now(), skills, overall })
+  const xp = 40
+  const gold = first ? 30 : 10
+  addXp(xp)
+  game.gold += gold
+  save()
+  return { xp, gold, prev: game.levelTests.at(-2) ?? null }
 }
 
 export function exportJson() {

@@ -13,6 +13,7 @@
   import ReadingSprint from './lib/ReadingSprint.svelte'
   import BossBattle from './lib/BossBattle.svelte'
   import Puzzle from './lib/Puzzle.svelte'
+  import LevelTest from './lib/LevelTest.svelte'
   import { hatalar } from './lib/data/hatalar.js'
   import { sentencePool } from './lib/sentences.js'
   import Result from './lib/Result.svelte'
@@ -74,6 +75,10 @@
     session = { kind: 'sprint', storyId, stopId: null, title: 'Okuma Sprinti' }
     screen = 'play'
   }
+  function startLevel() {
+    session = { kind: 'level', stopId: null, title: 'Seviye testi' }
+    screen = 'play'
+  }
   function startBoss(r) {
     session = { kind: 'boss', region: r, stopId: null, title: r.name }
     screen = 'play'
@@ -82,6 +87,7 @@
     gamesOpen = false
     if (what === 'match') return startQuick()
     if (what === 'sprint') return startSprint()
+    if (what === 'level') return startLevel()
     if (what === 'puzzle') { session = { kind: 'puzzle', stopId: null, title: 'Günün Bulmacası' }; screen = 'play'; return }
     if (what === 'errors') {
       session = { kind: 'errors', stopId: null, items: pickErrors(hatalar, 8), title: 'Sık yapılan hatalar' }
@@ -181,7 +187,7 @@
     {:else if tab === 'album'}
       <Album {t} />
     {:else}
-      <Profile {t} />
+      <Profile {t} onLevelTest={startLevel} />
     {/if}
     <Nav {t} {tab} onNav={nav} />
   </div>
@@ -189,7 +195,9 @@
   <GamesSheet {t} open={gamesOpen} onPick={pickGame} onClose={() => (gamesOpen = false)} />
 {:else if screen === 'play'}
   {#key session}
-    {#if session.kind === 'puzzle'}
+    {#if session.kind === 'level'}
+      <LevelTest {t} onExit={() => { screen = 'tabs' }} />
+    {:else if session.kind === 'puzzle'}
       <Puzzle {t} onExit={() => (screen = 'tabs')} />
     {:else if session.kind === 'sprint'}
       <ReadingSprint {t} storyId={session.storyId} onExit={() => (screen = 'tabs')} onDone={doneSprint} />

@@ -4,8 +4,11 @@
   import { pushSupported, enablePush, currentSubscription, testNotification, SECRET_URL } from './push.js'
   import { regions } from './data/regions.js'
   import Fox from './Fox.svelte'
+  import { seviyeAdi, bolumler } from './data/seviye.js'
 
-  let { t } = $props()
+  let { t, onLevelTest } = $props()
+  let lastTest = $derived(game.levelTests.at(-1))
+  let testAge = $derived(lastTest ? Math.floor((Date.now() - lastTest.at) / 86400000) : null)
   let msg = $state('')
   let fileEl
 
@@ -109,6 +112,17 @@
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{game.doneStops.length}/{allStops.length}</b><span style:color={t.muted}>durak</span></div>
     <div class="st" style:background={t.surface} style:border-color={t.border}><b>{stories}</b><span style:color={t.muted}>hikâye</span></div>
   </div>
+
+  <section style:background={t.surface} style:border-color={lastTest && testAge < 30 ? t.border : '#F2994A'}>
+    <div class="line">
+      <div>
+        <div class="sh">Seviye testi 📊 {lastTest ? seviyeAdi(lastTest.overall) : ''}</div>
+        <div class="sd" style:color={t.muted}>{lastTest ? `${testAge === 0 ? 'Bugün' : `${testAge} gün önce`} · ` + bolumler.map(b => `${b.ad} ${seviyeAdi(lastTest.skills[b.id])}`).join(' · ') : 'Henüz ölçülmedi. 15 dakikada 4 becerini ölç.'}</div>
+      </div>
+      <button class="buy" onclick={onLevelTest}>{lastTest ? 'Tekrar' : 'Başla'}</button>
+    </div>
+    {#if lastTest && testAge >= 30}<div class="msg" style:color={t.accentText}>Bir ay geçti; ilerlemeni görmek için testi tekrar çöz.</div>{/if}
+  </section>
 
   <section style:background={t.surface} style:border-color={t.border}>
     <div class="sh">Kupalar ve rekorlar</div>

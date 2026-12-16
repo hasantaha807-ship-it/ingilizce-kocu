@@ -1,5 +1,6 @@
 <script>
   import { hatalar } from './data/hatalar.js'
+  import { seviyeAdi } from './data/seviye.js'
   import { game, errorStats, puzzleDoneToday } from './game.svelte.js'
   let { t, open, onPick, onClose } = $props()
   let es = $derived(errorStats(hatalar))
@@ -37,6 +38,10 @@
     <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('shadow')}>
       <span class="ic" style:background="#7C6BD6">🎙️</span>
       <span class="tx"><b>Gölge okuma</b><small style:color={t.muted}>Dinle, tekrar et, kendini kaydet ve karşılaştır</small></span>
+    </button>
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('level')}>
+      <span class="ic" style:background="#14182B">📊</span>
+      <span class="tx"><b>Seviye testi</b><small style:color={t.muted}>{game.levelTests.length ? `Son sonuç: ${seviyeAdi(game.levelTests.at(-1).overall)} · ayda bir tekrarla` : '15 dk · kelime, dilbilgisi, okuma, dinleme'}</small></span>
     </button>
   </div>
 {/if}
