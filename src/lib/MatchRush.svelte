@@ -7,6 +7,7 @@
 
   const ROWS = 5
   const TIME = 60
+  const WAVE_BONUS = 2              // dalga bitince eklenen süre
 
   let phase = $state('ready')     // 'ready' | 'play'
   let timeLeft = $state(TIME)
@@ -17,6 +18,8 @@
   let right = $state([])           // [{ key, w }]
   let sel = $state(null)           // { side, i }
   let flash = $state({})           // key → 'ok' | 'no'
+  let waves = $state(0)
+  let busy = false                 // dalga geçişi sürüyor
   let queue = []
   let n = 0
   let timer
@@ -40,19 +43,27 @@
     return [...left.map(x => x.w), ...right.map(x => x.w)].filter(Boolean)
   }
 
-  function start() {
-    queue = shuffle(words)
+  // Bir dalga = 5 çift. Eşleşen çiftler kaybolur; 5'i de bitince yeni dalga gelir.
+  function newWave() {
     const picked = []
     for (let i = 0; i < ROWS; i++) {
       const w = nextWord(picked)
       if (w) picked.push(w)
     }
-    left = picked.map(w => ({ key: ++n, w }))
-    right = shuffle(picked).map(w => ({ key: ++n, w }))
-    matched = 0; combo = 0; timeLeft = TIME; sel = null
+    left = picked.map(w => ({ key: ++n, w, gone: false }))
+    right = shuffle(picked).map(w => ({ key: ++n, w, gone: false }))
+    sel = null
+    busy = false
+  }
+
+  function start() {
+    queue = shuffle(words)
+    newWave()
+    matched = 0; combo = 0; waves = 0; timeLeft = TIME
     phase = 'play'
     startedAt = Date.now()
     timer = setInterval(() => {
+      if (busy) return                      // dalga geçişinde süre durur
       timeLeft = Math.max(0, timeLeft - 0.1)
       if (timeLeft <= 0) end()
     }, 100)
@@ -63,10 +74,17 @@
   }
   $effect(() => () => clearInterval(timer))
 
+  function showBonus(txt) {
+    bonus = txt
+    clearTimeout(bonusT)
+    bonusT = setTimeout(() => (bonus = ''), 1000)
+  }
+  let bonusT
+
   function tap(side, i) {
-    if (phase !== 'play') return
+    if (phase !== 'play' || busy) return
     const item = (side === 'L' ? left : right)[i]
-    if (!item?.w) return
+    if (!item?.w || item.gone) return
     if (side === 'L') speak(item.w.w, 1.05)
     if (!sel || sel.side === side) { sel = { side, i }; return }
     const L = side === 'L' ? i : sel.i
@@ -77,24 +95,22 @@
       matched++
       combo++
       flash = { ...flash, [a.key]: 'ok', [b.key]: 'ok' }
-      if (combo % 5 === 0) { timeLeft = Math.min(TIME, timeLeft + 3); bonus = '+3 sn'; setTimeout(() => (bonus = ''), 900) }
-      setTimeout(() => {
-        const w = nextWord(onBoard().filter(x => x.w !== a.w.w))
-        left[L] = { key: ++n, w }
-        // Yeni Türkçe kart boşalan yere değil, sağ sütunda rastgele bir yere girer;
-        // oradaki kart boşalan yere kayar. İki kart birden yenilendiği için
-        // hangisinin yeni olduğu ancak okuyarak anlaşılır.
-        const others = [0, 1, 2, 3, 4].filter(k => k !== R && k < right.length)
-        const j = others[Math.floor(Math.random() * others.length)]
-        const moved = right[j]
-        right[R] = { key: ++n, w: moved.w }
-        right[j] = { key: ++n, w }
-      }, 220)
+      if (combo % 5 === 0) { timeLeft = Math.min(TIME, timeLeft + 3); showBonus('+3 sn kombo') }
+      left[L].gone = true; right[R].gone = true   // yeşil yanıp sönerek kaybolur
+      if (left.every(x => x.gone)) {
+        // son çift de eşleşti → yeni dalga
+        busy = true
+        waves++
+        setTimeout(() => {
+          timeLeft = Math.min(TIME, timeLeft + WAVE_BONUS)
+          showBonus(combo % 5 === 0 ? `+${WAVE_BONUS + 3} sn · dalga ${waves + 1}` : `+${WAVE_BONUS} sn · dalga ${waves + 1}`)
+          newWave()
+        }, 520)
+      }
     } else {
       combo = 0
       timeLeft = Math.max(0, timeLeft - 3)
-      bonus = '−3 sn'
-      setTimeout(() => (bonus = ''), 900)
+      showBonus('−3 sn')
       flash = { ...flash, [a.key]: 'no', [b.key]: 'no' }
       setTimeout(() => { flash = { ...flash, [a.key]: undefined, [b.key]: undefined } }, 450)
     }
@@ -121,14 +137,14 @@
     <div class="intro">
       <Fox size={96} />
       <h1 class="display">60 saniye, kaç çift?</h1>
-      <p style:color={t.muted}>İngilizce kelimeyi Türkçesiyle eşleştir. Art arda 5 doğru <b>+3 saniye</b> kazandırır, her yanlış <b>3 saniye</b> götürür.</p>
+      <p style:color={t.muted}>İngilizce kelimeyi Türkçesiyle eşleştir. Eşleşen çiftler kaybolur; 5'ini de bitirince yeni dalga gelir ve <b>+2 saniye</b> kazanırsın. Art arda 5 doğru <b>+3 saniye</b>, her yanlış <b>−3 saniye</b>.</p>
       {#if best > 0}<p class="best" style:color={t.accentText}>Rekorun: {best} çift</p>{/if}
       <button class="btn main" onclick={start}>Başla</button>
     </div>
   {:else}
     <div class="stats">
       <div class="score display">{matched}</div>
-      <div class="lbl" style:color={t.muted}>çift</div>
+      <div class="lbl" style:color={t.muted}>çift · dalga {waves + 1}</div>
       {#if combo >= 2}<div class="combo" style:color={t.accentText}>{combo} kombo{mult > 1 ? ` · x${mult}` : ''}</div>{/if}
       {#if bonus}<div class="bonus" class:minus={bonus.startsWith('−')}>{bonus}</div>{/if}
     </div>
@@ -136,16 +152,16 @@
     <div class="board">
       <div class="col">
         {#each left as it, i (it.key)}
-          <button class="tile en" class:sel={sel?.side === 'L' && sel.i === i} class:ok={flash[it.key] === 'ok'} class:no={flash[it.key] === 'no'}
+          <button class="tile en" class:sel={sel?.side === 'L' && sel.i === i} class:gone={it.gone} class:ok={flash[it.key] === 'ok'} class:no={flash[it.key] === 'no'}
             style:background={t.surface} style:border-color={sel?.side === 'L' && sel.i === i ? '#FF7A45' : t.border} style:color={t.ink}
-            disabled={!it.w} onclick={() => tap('L', i)}>{it.w?.w ?? ''}</button>
+            disabled={!it.w || it.gone} onclick={() => tap('L', i)}>{it.w?.w ?? ''}</button>
         {/each}
       </div>
       <div class="col">
         {#each right as it, i (it.key)}
-          <button class="tile tr" class:sel={sel?.side === 'R' && sel.i === i} class:ok={flash[it.key] === 'ok'} class:no={flash[it.key] === 'no'}
+          <button class="tile tr" class:sel={sel?.side === 'R' && sel.i === i} class:gone={it.gone} class:ok={flash[it.key] === 'ok'} class:no={flash[it.key] === 'no'}
             style:background={t.surface} style:border-color={sel?.side === 'R' && sel.i === i ? '#FF7A45' : t.border} style:color={t.ink}
-            disabled={!it.w} onclick={() => tap('R', i)}>{it.w?.tr ?? ''}</button>
+            disabled={!it.w || it.gone} onclick={() => tap('R', i)}>{it.w?.tr ?? ''}</button>
         {/each}
       </div>
     </div>
@@ -170,7 +186,7 @@
   .score{font-size:40px;font-weight:800;line-height:1}
   .lbl{font-weight:800}
   .combo{margin-left:auto;font-weight:800;font-size:15px;animation:pop .25s ease-out}
-  .bonus{position:absolute;right:0;top:-6px;font-weight:800;color:#27AE60;animation:pop .3s ease-out}
+  .bonus{position:absolute;right:0;top:-10px;white-space:nowrap;font-weight:800;color:#27AE60;animation:pop .3s ease-out}
   .bonus.minus{color:#EB5757}
   .board{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .col{display:grid;grid-template-rows:repeat(5,1fr);gap:10px}
@@ -179,5 +195,6 @@
   .tile.sel{transform:translateY(-2px);box-shadow:0 6px 0 #D9541A}
   .tile.ok{background:#27AE60!important;border-color:#27AE60!important;color:#FFFFFF!important;transform:scale(.92);transition:transform .2s}
   .tile.no{background:#EB5757!important;border-color:#EB5757!important;color:#FFFFFF!important;animation:shake .35s}
+  .tile.gone{opacity:0;transform:scale(.6);pointer-events:none;transition:opacity .25s .12s,transform .25s .12s}
   @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 </style>

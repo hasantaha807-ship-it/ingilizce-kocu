@@ -50,6 +50,8 @@
   let left = $state(10)
   let hit = $state(false)
   let hurt = $state(false)
+  let gloat = $state(false)      // yanlışta canavar sevinir
+  let taunt = $state('')
   let phase = $state('intro')    // 'intro' | 'fight'
   let timer
 
@@ -80,6 +82,9 @@
     } else {
       hearts--
       hurt = true; setTimeout(() => (hurt = false), 450)
+      gloat = true
+      taunt = (k === 'time' ? TAUNT_TIME : TAUNT)[Math.floor(Math.random() * (k === 'time' ? TAUNT_TIME : TAUNT).length)]
+      setTimeout(() => (gloat = false), 1400)
       rate(q.w.w, 0)   // takıldığın kelime tekrar listesine girer
       save()
     }
@@ -98,6 +103,8 @@
   }
   $effect(() => () => clearInterval(timer))
 
+  const TAUNT = ['Hah! 😈', 'Bilemedin!', 'Hehehe!', 'Çalış biraz!', 'Bu kolaydı!', 'Muhahaha!']
+  const TAUNT_TIME = ['Tık tak! ⏰', 'Çok yavaşsın!', 'Süre bitti, hehe!']
   const PROMPT = { en2tr: 'Türkçesi hangisi?', tr2en: 'İngilizcesi hangisi?', cloze: 'Boşluğa hangisi gelir?', listen: 'Duyduğun kelime hangisi?' }
 </script>
 
@@ -113,17 +120,28 @@
   </header>
 
   <div class="arena">
-    <div class="boss" class:hit>
+    <div class="boss" class:hit class:gloat>
+      {#if gloat}<div class="bubble" style:background={t.surface} style:border-color={body} style:color={t.ink}>{taunt}</div>{/if}
       <svg width="150" height="130" viewBox="0 0 150 130" aria-hidden="true">
         <ellipse cx="75" cy="124" rx="50" ry="6" fill="#000" opacity=".25"/>
         <path d="M38 40 L28 8 L54 30 Z" fill={dark}/><path d="M112 40 L122 8 L96 30 Z" fill={dark}/>
         <path d="M20 80 Q20 26 75 26 Q130 26 130 80 Q130 122 75 122 Q20 122 20 80 Z" fill={body}/>
         <path d="M30 96 Q75 118 120 96 Q112 116 75 118 Q38 116 30 96 Z" fill={dark} opacity=".5"/>
-        <circle cx="55" cy="68" r="12" fill="#FFFFFF"/><circle cx="95" cy="68" r="12" fill="#FFFFFF"/>
-        <circle cx={hit ? 52 : 57} cy="70" r="5.5" fill="#14182B"/><circle cx={hit ? 92 : 97} cy="70" r="5.5" fill="#14182B"/>
-        <path d="M40 50 L66 58 M110 50 L84 58" stroke="#14182B" stroke-width="5" stroke-linecap="round"/>
-        <path d="M52 94 Q75 {hit ? 86 : 104} 98 94" fill="none" stroke="#14182B" stroke-width="5" stroke-linecap="round"/>
-        <path d="M60 96 L64 104 L68 97 M82 97 L86 104 L90 96" fill="#FFFFFF"/>
+        {#if gloat}
+          <!-- kahkaha: kısık mutlu gözler, kocaman ağız -->
+          <path d="M43 70 Q55 56 67 70 M83 70 Q95 56 107 70" fill="none" stroke="#14182B" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M40 48 L64 54 M110 48 L86 54" stroke="#14182B" stroke-width="5" stroke-linecap="round"/>
+          <path d="M44 86 Q75 92 106 86 Q100 120 75 120 Q50 120 44 86 Z" fill="#14182B"/>
+          <path d="M56 88 L60 97 L64 89 M86 89 L90 97 L94 88" fill="#FFFFFF"/>
+          <ellipse cx="75" cy="112" rx="13" ry="6" fill="#EB5757"/>
+          <circle cx="36" cy="84" r="6" fill="#FF8FA3" opacity=".55"/><circle cx="114" cy="84" r="6" fill="#FF8FA3" opacity=".55"/>
+        {:else}
+          <circle cx="55" cy="68" r="12" fill="#FFFFFF"/><circle cx="95" cy="68" r="12" fill="#FFFFFF"/>
+          <circle cx={hit ? 52 : 57} cy="70" r="5.5" fill="#14182B"/><circle cx={hit ? 92 : 97} cy="70" r="5.5" fill="#14182B"/>
+          <path d="M40 50 L66 58 M110 50 L84 58" stroke="#14182B" stroke-width="5" stroke-linecap="round"/>
+          <path d="M52 94 Q75 {hit ? 86 : 104} 98 94" fill="none" stroke="#14182B" stroke-width="5" stroke-linecap="round"/>
+          <path d="M60 96 L64 104 L68 97 M82 97 L86 104 L90 96" fill="#FFFFFF"/>
+        {/if}
       </svg>
       <div class="bname" style:color={t.muted}>{NAMES[region.id] ?? 'Canavar'}</div>
       <div class="hp" style:background={t.border}><div style:width="{(hp / N) * 100}%" style:background={hp > 5 ? '#EB5757' : '#F2994A'}></div></div>
@@ -178,6 +196,10 @@
   .boss{display:flex;flex-direction:column;align-items:center;animation:bob 2.4s ease-in-out infinite}
   .boss.hit{animation:hitshake .45s}
   @keyframes hitshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px) rotate(-4deg)}60%{transform:translateX(10px) rotate(4deg)}}
+  .boss{position:relative}
+  .boss.gloat{animation:laugh .35s ease-in-out 4}
+  @keyframes laugh{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-12px) rotate(-5deg)}70%{transform:translateY(-6px) rotate(5deg)}}
+  .bubble{position:absolute;right:-78px;top:6px;border:2px solid;border-radius:14px 14px 14px 4px;padding:6px 10px;font-weight:800;font-size:14px;white-space:nowrap;animation:pop .25s ease-out;z-index:2}
   .bname{font-size:12px;font-weight:800;margin-top:-4px}
   .hp{width:170px;height:10px;border-radius:999px;overflow:hidden;margin-top:4px}
   .hp div{height:100%;border-radius:999px;transition:width .3s}
