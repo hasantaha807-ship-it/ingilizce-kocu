@@ -12,7 +12,12 @@
     <div class="grab" style:background={t.border}></div>
     <div class="k" style:color={t.accentText}>OYUNLAR</div>
     <div class="name display">Ne oynayalım?</div>
-    <div class="sub" style:color={t.muted}>Hepsi öğrendiğin kelime ve cümlelerle oynanır, günlük hedefine sayılır.</div>
+    <div class="sub" style:color={t.muted}>Oynarken XP kazan, günlük hedefine yaklaş.</div>
+
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('adventure')}>
+      <span class="ic" style:background="#186B76">🎬</span>
+      <span class="tx"><b>Hikâyeyi Kurtar</b><small style:color={t.muted}>Porto’da son tren · {game.endings.length}/4 son keşfedildi</small></span>
+    </button>
 
     <button class="act" style:background={t.bg} style:border-color={puzzleDoneToday() ? t.border : '#F2C94C'} onclick={() => onPick('puzzle')}>
       <span class="ic" style:background="#E2B93B">🧩</span>

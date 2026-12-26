@@ -37,6 +37,7 @@ function fresh() {
     shieldUsedDay: 0,     // en son koruyucunun devreye girdiği gün
     lastBackup: 0,        // son yedek alma zamanı
     matchBest: 0,         // Eşleştirme Yarışı rekoru
+    endings: [],          // Hikâyeyi Kurtar: keşfedilen sonlar
     notify: false,        // bildirim kuruldu mu
     errBox: {},           // Hata Avı: id → { box, due }
     sprints: {},          // Okuma Sprinti: hikâye id → [{ wpm, score, at }] (son 5)
@@ -231,6 +232,15 @@ export function finishSession({ stopId, seconds, correct, total }) {
 export function resetAll() {
   Object.assign(game, fresh())
   save()
+}
+
+export function unlockEnding(id) {
+  if (game.endings.includes(id)) return false
+  game.endings.push(id)
+  addXp(20)
+  game.gold += 10
+  save()
+  return true
 }
 
 // ---- hikâyeler ----

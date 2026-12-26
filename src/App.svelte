@@ -13,6 +13,7 @@
   import ReadingSprint from './lib/ReadingSprint.svelte'
   import BossBattle from './lib/BossBattle.svelte'
   import Puzzle from './lib/Puzzle.svelte'
+  import Adventure from './lib/Adventure.svelte'
   import LevelTest from './lib/LevelTest.svelte'
   import GrammarLesson from './lib/GrammarLesson.svelte'
   import { dersler } from './lib/data/dilbilgisi.js'
@@ -91,6 +92,7 @@
     if (what === 'match') return startQuick()
     if (what === 'sprint') return startSprint()
     if (what === 'level') return startLevel()
+    if (what === 'adventure') { session = { kind: what }; screen = 'play'; return }
     if (what === 'puzzle') { session = { kind: 'puzzle', stopId: null, title: 'Günün Bulmacası' }; screen = 'play'; return }
     if (what === 'errors') {
       session = { kind: 'errors', stopId: null, items: pickErrors(hatalar, 8), title: 'Sık yapılan hatalar' }
@@ -216,6 +218,8 @@
       <GrammarLesson {t} stopId={session.stopId} title={session.title} onExit={() => (screen = 'tabs')} onDone={doneGrammar} />
     {:else if session.kind === 'level'}
       <LevelTest {t} onExit={() => { screen = 'tabs' }} />
+    {:else if session.kind === 'adventure'}
+      <Adventure {t} onExit={() => (screen = 'tabs')} />
     {:else if session.kind === 'puzzle'}
       <Puzzle {t} onExit={() => (screen = 'tabs')} />
     {:else if session.kind === 'sprint'}
