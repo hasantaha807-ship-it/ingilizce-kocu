@@ -37,6 +37,7 @@ function fresh() {
     shieldUsedDay: 0,     // en son koruyucunun devreye girdiği gün
     lastBackup: 0,        // son yedek alma zamanı
     matchBest: 0,         // Eşleştirme Yarışı rekoru
+    reviews: {},
     endings: [],          // Hikâyeyi Kurtar: keşfedilen sonlar
     notify: false,        // bildirim kuruldu mu
     errBox: {},           // Hata Avı: id → { box, due }

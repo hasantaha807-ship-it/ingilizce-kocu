@@ -1,4 +1,5 @@
 <script>
+  import { dueTopics } from './review.js'
   import { hatalar } from './data/hatalar.js'
   import { seviyeAdi } from './data/seviye.js'
   import { game, errorStats, puzzleDoneToday } from './game.svelte.js'
@@ -14,6 +15,14 @@
     <div class="name display">Ne oynayalım?</div>
     <div class="sub" style:color={t.muted}>Oynarken XP kazan, günlük hedefine yaklaş.</div>
 
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('workshop')}>
+      <span class="ic" style:background="#186B76">✍️</span>
+      <span class="tx"><b>Cümle Atölyesi</b><small>Türkçeden İngilizceye · 16 cümle</small></span>
+    </button>
+    <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('review')}>
+      <span class="ic" style:background="#186B76">📅</span>
+      <span class="tx"><b>Dilbilgisi tekrarı</b><small>{dueTopics().length} konu bugün hazır</small></span>
+    </button>
     <button class="act" style:background={t.bg} style:border-color={t.border} onclick={() => onPick('adventure')}>
       <span class="ic" style:background="#186B76">🎬</span>
       <span class="tx"><b>Hikâyeyi Kurtar</b><small style:color={t.muted}>Porto’da son tren · {game.endings.length}/4 son keşfedildi</small></span>

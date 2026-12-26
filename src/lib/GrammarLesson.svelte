@@ -1,4 +1,5 @@
 <script>
+  import { scheduleGrammar } from './review.js'
   import { dersler } from './data/dilbilgisi.js'
   import { speak, stopSpeaking } from './speak.js'
   import { shuffle } from './sentences.js'
@@ -21,6 +22,7 @@
     if (picked !== null) return
     picked = k
     const ok = cur.opts[k].ok
+    if (!ok && !cur.retry) scheduleGrammar(stopId, false)
     if (ok && !cur.retry) firstTry++
     if (!ok && !cur.retry) {
       queue.push({ it: cur.it, opts: shuffle(cur.it.o.map((x, j) => ({ label: x, ok: j === 0 }))), retry: true })

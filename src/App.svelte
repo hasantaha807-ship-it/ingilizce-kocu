@@ -13,6 +13,7 @@
   import ReadingSprint from './lib/ReadingSprint.svelte'
   import BossBattle from './lib/BossBattle.svelte'
   import Puzzle from './lib/Puzzle.svelte'
+  import Workshop from './lib/Workshop.svelte'
   import Adventure from './lib/Adventure.svelte'
   import LevelTest from './lib/LevelTest.svelte'
   import GrammarLesson from './lib/GrammarLesson.svelte'
@@ -92,6 +93,7 @@
     if (what === 'match') return startQuick()
     if (what === 'sprint') return startSprint()
     if (what === 'level') return startLevel()
+    if (['workshop','review'].includes(what)) { session = { kind: what }; screen = 'play'; return }
     if (what === 'adventure') { session = { kind: what }; screen = 'play'; return }
     if (what === 'puzzle') { session = { kind: 'puzzle', stopId: null, title: 'Günün Bulmacası' }; screen = 'play'; return }
     if (what === 'errors') {
@@ -218,6 +220,8 @@
       <GrammarLesson {t} stopId={session.stopId} title={session.title} onExit={() => (screen = 'tabs')} onDone={doneGrammar} />
     {:else if session.kind === 'level'}
       <LevelTest {t} onExit={() => { screen = 'tabs' }} />
+    {:else if session.kind === 'workshop' || session.kind === 'review'}
+      <Workshop {t} review={session.kind === 'review'} onExit={() => (screen = 'tabs')} />
     {:else if session.kind === 'adventure'}
       <Adventure {t} onExit={() => (screen = 'tabs')} />
     {:else if session.kind === 'puzzle'}
